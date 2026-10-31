@@ -1,0 +1,94 @@
+:kurs: 63517 Informations- und Kodierungstheorie
+:einheit: Lektion 2
+:doctype: article
+:lang: de
+:stem: latexmath
+:nofooter:
+:imagesdir: images
+:figure-caption!:
+:table-caption!:
+:example-caption!:
+include::{user-home}/.config/studium/person.adoc[opts=optional]
+
+// Ab hier die Lösungen. Kurs, Einheit, Name und Matrikelnummer stehen in der Kopfzeile des PDFs.
+
+== Aufgabe 1
+
+=== (a)
+
+Besteht das Zeichen nur aus bis zu 7 Bit, wird eine führende Null angefügt, was UTF-8 in diesem bereich auch kompatibel zum ASCII-Code macht. Zeichen oberhalb der 7-Bit Grenze werden mit 16, 24 oder 32 Bit dargestellt. Dem ersten Byte werden zunächst so viele 1en hinzugefügt, wie es Folgebytes gibt. Zusätzlich trennt in jedem Byte die Sequenz 10 die Steuerbits vom eigentlich Payload.
+
+In den folgenden Beispielen sind durch eine Pipe die Steuerbits vom eigentlichen Payload getrennt:
+
+* Bis 7 Bit: `0|xxxxxxx`
+* Zwei Bytes: `110|xxxxx 10xxxxxx`
+* Drei Bytes: `1110|xxxx 10xxxxxx 10xxxxxx`
+* Vier Bytes: `11110|xxx 10xxxxxx 10xxxxxx 10xxxxxx`
+
+Durch die führenden 1en beim ersten Byte oder eben der führenden 0 bei der Ein-Byte-Version kann ein Strom Bytes immer sicher codiert werden, da man genau weiß, wo man sich befindet. Wird erst mitten in einer Übertragung mitgelesen, erkennt man an den Steuerbits, ob die gelesenen Bytes zu einem teilweise übertragenen Zeichen oder zu einem neuen Zeichen gehören. Somit wird Präfix-Freiheit erreicht.
+
+=== (b)
+
+==== Nachteile
+
+* Es können nur noch Zeichen von maximal 6 Bit mit einem Byte übertragen werden, da die obersten beiden Bits nun als Steuerbits verwendet werden, um die Anzahl der Bytes anzugeben.
+* Werden nicht alle Bytes empfangen, kann nicht entschieden werden, ob es sich um den Anfang, das Ende oder das Mittelbyte handelt, da nur das erste Byte Steuerinformationen enthält.
+
+==== Vorteile
+
+* Wie bereits in der Aufgabenstellung angegeben, benötigt UTF-8b insgesamt ein Byte weniger und ist somit sparsamer, wenn mehr als ein Byte übertragen wird.
+
+
+== Aufgabe 2
+
+=== (a)
+
+Ein nicht-präfixfreier Code zeichent sich dadurch aus, dass sich ein Code nicht eindeutig decodieren
+lässt. Nehmen wir zum Beispiel die beiden Codes `A = 101` und `B = 1011`. Ist der Code `1011` gegeben, kann nicht eindeutig gesagt werden, ob es sich um ein `A` oder ein `B` handelt.
+
+Durch die selbstlimitierende Variante mit der `1` vor jedem Bit und der `0` vor dem letzten Bit wird eindeutig das Ende markiert und der Code `11101101` kann nur ein `B` sein.
+
+Ebenso verhält es sich mit der "sparsamen" Variante. Durch die Angabe der Länge ist ebenfalls das
+Ende der Bitfolge genau markiert.
+
+=== (b)
+
+Ab stem:[n = 8] ist die noch sparsamere Variante auch wirklich sparsamer als die sparsame Variante aus Teilaufgabe (a). Bei Teilaufgabe (a) werden stem:[2n] Bits benötigt und bei der noch sparsameren Variante stem:[2 \lceil \log_2 (\log_2 n) \rceil + \lceil \log_2 n \rceil + n] Bits. Unterhalb von stem:[n = 8] werden mehr Bits benötigt als bei der sparsamen Variante. Ausnahme ist hier lediglich stem:[n=4], da in beiden Varianten gleich viel Bits benötigt werden.
+
+=== (c)
+
+Eine einfache Variante wäre es, wie bei Teilaufgabe (a) jedem Bit ein Steuerbit voranzusetzen. Somit würde beispielsweise aus `110` der Code `111100` und aus `11001` der Code `1111101001`. Da Bitfolgen aber nun generell ein Vielfaches von stem:[8] sein sollen, werden pro Byte Bitfolge zur Kodierung zwei Byte benötigt. Angenommen man möchte ein 3-Byte Unicode-Bitmuster damit kodieren, würden 6 Byte benötigt werden. Bei UTF-8 wären hierfür nur 4 Bytes notwendig.
+
+== Aufgabe 3
+
+image::EA2-abb-3-1.svg[width=100%]
+
+== Aufgabe 4
+
+=== (a)
+
+Nach der Tabelle der ersten Einsendeaufgabe ergibt sich folgende Gleichung:
+
+[stem]
+++++
+\frac{2}{2^1} + \frac{4}{2^2} + \frac{8}{2^3} + \frac{12}{2^4} + \frac{10}{2^5} = 
+1 + 1 + 1 + \frac{12}{16} + \frac{10}{32} \gt 1
+++++
+
+Somit ist die Kraft'sche Ungelichung nicht erfüllt und der Morse-Code somit nicht
+präfixfrei.
+
+=== (b)
+
+Die Kraft'sche Ungleichung ist erfüllt, denn stem:[\frac{2}{2^3} + \frac{1}{2^4} = \frac{1}{4} + \frac{1}{16} = \frac{5}{16} \lt 1].
+
+Ein präfixfreier Code über dem Codealphabet stem:[\{0,1\}] wäre stem:[0000, 001, 010], denn
+
+[%autowidth,cols="3*"]
+|===
+| |0,0000 |pass:c[--> 0000]
+|stem:[+ 2^{-3}] |0,001 |
+|stem:[=] |0,001 |pass:c[--> 001]
+|stem:[+ 2^{-3}] |0,001 |
+|stem:[=] |0,010 |pass:c[--> 010]
+|===

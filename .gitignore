@@ -16,3 +16,6 @@ Icon
 .Trashes
 .VolumeIcon.icns
 .com.apple.timemachine.donotpresent
+
+# Abgabe-PDFs der Einsendeaufgaben (enthalten Name und Matrikelnummer)
+12-einsendeaufgaben/**/*-EA[0-9]*-*.pdf
