@@ -3,6 +3,7 @@
 // .nk = Etikett "nicht klausurrelevant" für Abschnitte, die der Lehrtext als nicht prüfungsrelevant kennzeichnet
 // .definition = hellblauer Kasten für Definitionen und Sätze (Rolle am Beispielblock: [.definition])
 // .beispiel = hellgrüner Kasten für durchgerechnete Beispiele (Rolle am Beispielblock: [.beispiel])
+// .algorithmus = hellorangener Kasten für Algorithmen (Rolle am Beispielblock: [.algorithmus])
 //   !important und print-color-adjust sind nötig, weil das Druck-CSS von Asciidoctor den Hintergrund sonst entfernt
 
 ++++
@@ -18,5 +19,8 @@ h2 .nk, h3 .nk, h4 .nk, h5 .nk { font-size: .6em; }
 .exampleblock.beispiel > .content { background: #e9f6ec !important; border: 1px solid #2e9d4f;
       border-left: 5px solid #2e9d4f; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .exampleblock.beispiel > .title { color: #237a3b; font-style: normal; font-weight: 600; }
+.exampleblock.algorithmus > .content { background: #fdf3e3 !important; border: 1px solid #d98a1c;
+      border-left: 5px solid #d98a1c; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.exampleblock.algorithmus > .title { color: #a8650f; font-style: normal; font-weight: 600; }
 </style>
 ++++

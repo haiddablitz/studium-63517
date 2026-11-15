@@ -1,0 +1,1075 @@
+= 63517 Informations- und Kodierungstheorie – L3: Quellencodierung
+:doctype: article
+:lang: de
+:stem: latexmath
+:toc: left
+:toc-title: Inhalt
+:toclevels: 3
+:imagesdir: images
+:figure-caption!:
+:table-caption!:
+:example-caption!:
+:note-caption: Hinweis
+:icons: font
+
+include::../stil.adoc[]
+
+Vollständige Zusammenfassung pro Abschnitt. +
+Quelle: 63517 Informations- und Kodierungstheorie, Lektion 3 = Kapitel 4 sowie die Abschnitte 5.1 und 5.2 des Basistexts (Hoffmann, Einführung in die Informations- und Codierungstheorie, 2. Auflage), Ausgabe WiSe 2026/27. Gliederung und Nummerierung entsprechen der Quelle; einzelne Seitenverweise beziehen sich auf diese Ausgabe. +
+Nicht klausurrelevant: 5.1 und 5.2 (laut Leittext empfehlenswert, aber nicht verpflichtend; das Modul definiert die Shannon-Entropie nicht). +
+Nicht enthalten: 4.6 ANS-Codierung (laut Ergänzung zum Leittext nicht Bestandteil des Moduls), Kapitelvorspann, historische Zitate und Infokästen, Fotos und Illustrationen (Abb. 4.2, 4.3, 4.10, 4.39, 4.40, 4.51, 4.52, 5.2), 4.9 Übungsaufgaben.
+
+== 4 Quellencodierung
+
+Das Kapitel behandelt die Komponente am Anfang von Shannons Kommunikationsmodell, die *Daten-* oder *Informationsquelle*: Zuerst werden statistische Modelle für Quellen entwickelt (4.2), dann die Verfahren der Datenkompression: Entropiecodierungen (4.4), arithmetische Codierung (4.5), Substitutionscodierungen (4.7) und die Burrows-Wheeler-Transformation (4.8).
+
+=== 4.1 Motivation
+
+Leitfragen nach Shannon: Wie lässt sich eine Informationsquelle mathematisch beschreiben, und wie viel Information erzeugt sie? Die Kompressionsverfahren nutzen die statistischen Eigenschaften der Quelle so aus, dass die Nachricht in einer Form an den Sender übergeben wird, die den Informationsgehalt maximiert. Nur so lässt sich Information mit einer Geschwindigkeit übertragen, die am Limit der Kanalkapazität liegt. Die Grenzen dieser Kompression sind Thema von Kapitel 5.
+
+=== 4.2 Die Informationsquelle
+
+[.definition]
+.Definition 4.1 (Diskrete Quelle)
+====
+Eine diskrete Quelle stem:[X] mit dem Quellenalphabet stem:[\Sigma = \{\sigma_1, \ldots, \sigma_n\}] emittiert einen unendlichen Strom von Symbolen aus der Menge stem:[\Sigma]. Jedes Symbol besitzt eine Auftrittswahrscheinlichkeit stem:[> 0].
+====
+
+Das Modell geht von einer kontinuierlich sendenden Quelle mit potenziell unendlich langer Sequenz aus. Fast alle Theoreme der Informations- und Codierungstheorie sind deshalb Grenzwertaussagen; ihre Ergebnisse sind Näherungsgrößen, denen man sich mit zunehmender Nachrichtenlänge asymptotisch annähert.
+
+==== 4.2.1 Gedächtnislose Quellen
+
+[.definition]
+.Definition 4.2 (Gedächtnislose Quelle)
+====
+Eine diskrete Quelle über dem Alphabet stem:[\Sigma = \{\sigma_1, \ldots, \sigma_n\}] heißt
+
+* gedächtnislos, wenn sie die Symbole stem:[\sigma_1, \ldots, \sigma_n]
+** stochastisch unabhängig voneinander
+** mit den Wahrscheinlichkeiten stem:[p(\sigma_1), \ldots, p(\sigma_n)] emittiert.
+====
+
+Eine gedächtnislose Quelle (englisch _memoryless_) emittiert ihre Symbole zu jedem Zeitpunkt mit den gleichen, konstanten Wahrscheinlichkeiten; es gibt keinerlei Kontextabhängigkeiten.
+
+.Abbildung 4.1: Beispiele gedächtnisloser Quellen
+image::L3-abb-4-1-gedaechtnislos.png[width=220]
+
+Eine gedächtnislose Quelle mit stem:[\Sigma = \{0,1\}] heißt *Bernoulli-Quelle*. Die einfachste emittiert 0 und 1 mit gleicher Wahrscheinlichkeit und ist damit ein perfekter Zufallszahlengenerator.
+
+Zwei Beispielfolgen im Buch (Abb. 4.2, 4.3): Die erste stammt aus den Ziffern des Buchs _A Million Random Digits with 100,000 Normal Deviates_ von 1955 (modulo 2) und ist wirklich zufällig, die zweite aus den Nachkommaziffern von stem:[\pi] (modulo 2) und damit systematisch erzeugt. Statistisch sind beide kaum zu unterscheiden, und die zweite darf dennoch als typische Sequenz der Quelle gelten: In der Shannon’schen Informationstheorie spielt ausschließlich die statistische Verteilung der emittierten Symbole eine Rolle, nicht die Art, wie die Datenströme in der Quelle erzeugt werden.
+
+==== 4.2.2 Markov-Quellen
+
+In der Praxis sind die wenigsten Quellen gedächtnislos: In deutschen Texten sind die Buchstabenpaare ‚au‘, ‚ei‘ oder ‚ss‘ viel häufiger als ‚yy‘; im Englischen folgt auf ‚q‘ mit Sicherheit ‚u‘. Solche Kontextabhängigkeiten beschreiben Transitions- und Bigrammwahrscheinlichkeiten.
+
+[.definition]
+.Definition 4.3 (Wahrscheinlichkeitsbegriffe)
+====
+* Die _Transitionswahrscheinlichkeit_ stem:[p_\sigma(\tau)] ist die Wahrscheinlichkeit, dass auf das Symbol stem:[\sigma] das Symbol stem:[\tau] folgt.
+* Die _Bigrammwahrscheinlichkeit_ stem:[p(\sigma, \tau)] ist die Wahrscheinlichkeit, dass die Textsequenz stem:[\sigma\tau] emittiert wird.
+====
+
+stem:[p_\sigma(\tau)] ist eine bedingte Wahrscheinlichkeit: die Wahrscheinlichkeit für stem:[\tau] unter der Bedingung, dass vorher stem:[\sigma] emittiert wurde. Für Symbole stem:[\sigma, \tau] einer Quelle mit den Auftrittswahrscheinlichkeiten stem:[p(\sigma)] gilt
+
+[stem]
+++++
+p_\sigma(\tau) = \frac{p(\sigma, \tau)}{p(\sigma)} \tag{4.1}
+++++
+
+Dass Definition 4.1 stem:[p(\sigma) > 0] fordert, ist hauptsächlich formal nötig; es stellt unter anderem sicher, dass (4.1) stets wohldefiniert ist. Aus den Bigrammwahrscheinlichkeiten erhält man stem:[p(\sigma)] über
+
+[stem]
+++++
+p(\sigma) = \sum_\tau p(\sigma, \tau) \tag{4.2}
+++++
+
+[stem]
+++++
+p(\sigma) = \sum_\tau p(\tau, \sigma) \tag{4.3}
+++++
+
+und aus (4.1) und (4.2) folgt
+
+[stem]
+++++
+p_\sigma(\tau) = \frac{p(\sigma, \tau)}{\sum_\tau p(\sigma, \tau)} \tag{4.4}
+++++
+
+Mit (4.3) statt (4.2) steht im Nenner stem:[\sum_\tau p(\tau, \sigma)]: Es ist also gleichgültig, ob die stem:[n]-te Zeile mit der stem:[n]-ten Zeilensumme oder der stem:[n]-ten Spaltensumme normiert wird; beide sind identisch.
+
+Weg von einer Nachricht zu den Transitionswahrscheinlichkeiten:
+
+. Die Nachricht Zeichen für Zeichen analysieren, jedes Bigramm stem:[\sigma\tau] in einer zweidimensionalen Tabelle zählen und alle Einträge durch die Länge der Nachricht dividieren. Ergebnis: die Bigrammwahrscheinlichkeiten stem:[p(\sigma, \tau)].
+. Nach (4.4) für jede Zeile die Summe bilden und die Zeileneinträge durch diesen Wert dividieren (Normierung bezüglich der Zeilensumme). Ergebnis: die Transitionswahrscheinlichkeiten stem:[p_\sigma(\tau)].
+
+[.beispiel]
+.Beispiel: Shannons Originalbeispiel von 1948
+====
+Quelle mit stem:[\Sigma = \{\mathsf{A},\mathsf{B},\mathsf{C}\}], typische Nachricht `ABBABABABABABABBBABB…`
+
+.Abbildung 4.4: Berechnung der Bigrammwahrscheinlichkeiten durch die statistische Analyse einer typischen Nachricht
+[cols="1,1,1,1",options="header",width=50%]
+|===
+|stem:[p(\sigma,\tau)] |stem:[\tau = \mathsf{A}] |stem:[\tau = \mathsf{B}] |stem:[\tau = \mathsf{C}]
+|stem:[\sigma = \mathsf{A}] |stem:[0] |stem:[\frac{4}{15}] |stem:[\frac{1}{15}]
+|stem:[\sigma = \mathsf{B}] |stem:[\frac{8}{27}] |stem:[\frac{8}{27}] |stem:[0]
+|stem:[\sigma = \mathsf{C}] |stem:[\frac{1}{27}] |stem:[\frac{4}{135}] |stem:[\frac{1}{135}]
+|===
+
+.Abbildung 4.5: Die zeilenweise Normierung der Tabelleneinträge führt zu den Transitionswahrscheinlichkeiten.
+[cols="1,1,1,1",options="header",width=50%]
+|===
+|stem:[p_\sigma(\tau)] |stem:[\tau = \mathsf{A}] |stem:[\tau = \mathsf{B}] |stem:[\tau = \mathsf{C}]
+|stem:[\sigma = \mathsf{A}] |stem:[0] |stem:[\frac{4}{5}] |stem:[\frac{1}{5}]
+|stem:[\sigma = \mathsf{B}] |stem:[\frac{1}{2}] |stem:[\frac{1}{2}] |stem:[0]
+|stem:[\sigma = \mathsf{C}] |stem:[\frac{1}{2}] |stem:[\frac{2}{5}] |stem:[\frac{1}{10}]
+|===
+====
+
+Zwei Summenaussagen: Aus stem:[\sum_\sigma p(\sigma) = 1] und (4.2) folgt stem:[\sum_{\sigma,\tau} p(\sigma, \tau) = 1]. Außerdem ist stem:[\sum_\tau p_\sigma(\tau) = 1], denn auf stem:[\sigma] folgt irgendein Symbol:
+
+[stem]
+++++
+\sum_\tau p_\sigma(\tau) \stackrel{(4.1)}{=} \sum_\tau \frac{p(\sigma, \tau)}{p(\sigma)} = \frac{1}{p(\sigma)} \sum_\tau p(\sigma, \tau) \stackrel{(4.2)}{=} \frac{p(\sigma)}{p(\sigma)} = 1
+++++
+
+Shannon hat gezeigt, dass sich natürliche Sprache durch Modelle auf Basis von stem:[n]-Grammen schon für kleine stem:[n] gut annähern lässt. Dabei spielt nur die Syntax eine Rolle, nicht die Semantik; inhaltlich ergibt keine der erzeugten Nachrichten einen Sinn.
+
+.Abbildung 4.6: Ergebnis von Shannons Approximationsexperiment
+image::L3-abb-4-6-approximation.png[width=230]
+
+[cols="1,6",options="header"]
+|===
+|Quelle |Modell
+|1 |gedächtnislos, alle Buchstaben gleich wahrscheinlich (_zero-order approximation_)
+|2 |gedächtnislos, Zeichen mit ihrer Wahrscheinlichkeit in englischen Texten (_first-order approximation_)
+|3 |gedächtnisbehaftet, Bigrammwahrscheinlichkeiten englischer Texte (_second-order approximation_)
+|4 |gedächtnisbehaftet, Trigrammwahrscheinlichkeiten (_third-order approximation_)
+|5 |Wortebene: Wörter unabhängig nach ihren Auftrittswahrscheinlichkeiten (_first-order word approximation_)
+|6 |Wortebene: Bigrammwahrscheinlichkeiten von Wortkombinationen (_second-order word approximation_)
+|===
+
+[discrete]
+===== Zustandsdiagramme
+
+Eine Datenquelle heißt im Buch *Markov-Quelle*, wenn sich ihr Emissionsverhalten mithilfe eines Zustandsdiagramms darstellen lässt. Die Zustände bilden das Gedächtnis der Quelle und sind, abgesehen von trivialen Diagrammen mit nur einem Zustand, mit Sequenzen von Quellensymbolen markiert, die die Quelle zuletzt emittiert hat.
+
+.Abbildung 4.7: Binäre Markov-Quellen verschiedener Ordnungen
+image::L3-abb-4-7-markov-ordnungen.png[width=560]
+
+Eine Markov-Quelle, bei der die Auftrittswahrscheinlichkeit eines Symbols in Abhängigkeit der letzten stem:[n] emittierten Symbole variiert, ist eine *Quelle der Ordnung stem:[n]*. Gedächtnislose Quellen sind die Markov-Quellen der Ordnung 0: Sie haben genau einen Zustand und können nicht kontextabhängig emittieren.
+
+Tabelle der Transitionswahrscheinlichkeiten in ein Zustandsdiagramm übersetzen: Für jedes Symbol einen Zustand erzeugen und für jeden Eintrag stem:[p_\sigma(\tau) > 0] eine mit stem:[\tau / p_\sigma(\tau)] markierte Kante von Zustand stem:[\sigma] nach Zustand stem:[\tau] führen. stem:[p_\sigma(\tau)] ist die Wahrscheinlichkeit, dass die Quelle im Zustand stem:[\sigma] in den Zustand stem:[\tau] übergeht; daher der Name Transitionswahrscheinlichkeit.
+
+.Abbildung 4.8: Shannons Beispiel einer Markov-Quelle der Ordnung 1
+image::L3-abb-4-8-shannon-markov.png[width=220]
+
+[discrete]
+===== Ergodizität
+
+Das Vorgehen oben hat eine einzige Nachricht verwendet, nicht eine Schar vieler Nachrichten. Das setzt stillschweigend voraus, dass eine einzige Nachricht die statistischen Eigenschaften der Quelle erfasst.
+
+[.definition]
+.Definition 4.4 (Ergodizität)
+====
+Ein Zufallsprozess heißt _ergodisch_, wenn die statistischen Eigenschaften in jeder Stichprobe dieselben sind.
+====
+
+Nicht jedes Zustandsdiagramm modelliert eine ergodische Quelle (Abb. 4.9):
+
+* *Quelle 1* besitzt zwei isolierte Teilbereiche, die nach dem Betreten nicht mehr verlassen werden. Sie emittiert genau zwei Nachrichten, eine Folge von `C` und eine Folge von `B`, mit verschiedenen statistischen Eigenschaften.
+* *Quelle 2*: Jeder Zyklus, d. h. jeder Pfad, der einen Zustand mit sich selbst verbindet, hat eine gerade Kantenzahl (z. B. A → C → A, Länge 2; A → C → A → B → A, Länge 4). Dadurch hängen die Muster vom Startzustand ab: Bei Start in C ist jedes ungeradzahlige emittierte Symbol (1., 3., 5., …) ein A, an diesen Positionen also mit Wahrscheinlichkeit 1. Bei Start in A steht dort mit Wahrscheinlichkeit 0 ein A.
+
+.Abbildung 4.9: Nichtergodische Quellen
+image::L3-abb-4-9-nichtergodisch.png[width=220]
+
+Das Diagramm aus Abb. 4.8 hat diese Probleme nicht: keine isolierten Teilbereiche und für keinen Zustand einen gemeinsamen Teiler stem:[> 1] der Zykluslängen. Diese Eigenschaften reichen sogar hin, um eine Quelle als ergodisch zu identifizieren. Im Rest des Buchs werden alle Datenquellen als ergodisch vorausgesetzt; man kann also aus jeder hinreichend langen Nachricht auf die statistischen Eigenschaften der Quelle schließen.
+
+=== 4.3 Datenkompression
+
+Mit der *Quellencodierung* soll eine möglichst gute Auslastung des Übertragungskanals erreicht werden. Das gelingt durch Minimierung der Redundanz oder, was dasselbe ist, Maximierung der Information.
+
+.Merksatz
+====
+Die Quellencodierung verfolgt das Ziel, die zu übertragende Nachricht in einer Form an den Sender zu übergeben, die einen möglichst hohen Informationsgehalt aufweist.
+====
+
+Die Algorithmen der Quellencodierung sind also Algorithmen der Datenkompression. Zwei Klassen:
+
+[cols="1,4",options="header"]
+|===
+|Klasse |Eigenschaften
+
+|Verlustfreie Kompressionsverfahren
+|Aus der codierten Zeichensequenz lässt sich die Originalnachricht unverändert wiederherstellen. Weil Definition 3.1 Injektivität fordert, behandelt das Buch ausschließlich solche Verfahren.
+
+|Verlustbehaftete Kompressionsverfahren
+|Verzicht auf Injektivität: Unterschiedliche Nachrichten können die gleiche Sequenz von Codesymbolen erhalten. Hohe Kompressionsraten, aber die Originalnachricht ist nicht mehr in jedem Fall eindeutig rekonstruierbar. Einsatz vor allem im Audio- und Videobereich: Signalanteile, die Hör- oder Sehorgan nicht wahrnehmen, werden entfernt.
+|===
+
+Untergruppen der verlustfreien Verfahren:
+
+* *Entropiecodierungen* komprimieren eine Nachricht mit einer längenvariablen Codierung: Häufige Zeichen erhalten kurze, seltene Zeichen lange Codewörter. Wichtigster Vertreter ist die Huffman-Codierung (4.4). Die Weiterentwicklungen arithmetische Codierung (4.5) und ANS-Codierung (4.6, nicht im Modul) arbeiten nicht mehr zeichenweise und gehören streng genommen nicht mehr in diese Gruppe, leiten die Codewörter aber ebenfalls aus den Auftrittswahrscheinlichkeiten der Quellensymbole ab.
+* *Substitutionscodierungen* stellen Teilsequenzen durch Referenzen in ein *Verzeichnis* oder *Wörterbuch* (_dictionary_) dar. *Statische* Verfahren verwenden ein vorab festgeschriebenes Verzeichnis, das während der Codierung unverändert bleibt; *dynamische* erstellen es während der Codierung und passen es an die Nachricht an. Am bekanntesten: LZ77, LZ78 und LZW von Abraham Lempel, Jacob Ziv und Terry Welch (4.7).
+
+.Abbildung 4.11: Verlustfreie Kompressionsverfahren in der Übersicht
+image::L3-abb-4-11-uebersicht.png[width=220]
+
+Viele praxisrelevante Algorithmen sind Mischformen mit Vor- und Nachverarbeitungsstufen. So nutzen viele Substitutionscodierungen einen nachgeschalteten Huffman-Encoder, um die Wörterbuchreferenzen kompakt darzustellen. Vorverarbeitungsstufen bringen die Nachrichten in eine für das Verfahren passende Form; Beispiel ist die *Burrows-Wheeler-Transformation* (4.8).
+
+[discrete]
+===== Bewertung von Kompressionsverfahren
+
+Die *Kompressionsrate* ist das Größenverhältnis zwischen komprimierter und nicht komprimierter Datei (4.5); ein Quotient von 0,5 heißt, dass die komprimierte Datei nur noch halb so groß ist. Formal: Ist stem:[\boldsymbol{u}] eine von der Quelle emittierte Nachricht, ist stem:[\lvert\boldsymbol{u}\rvert] die Anzahl ihrer Symbole und stem:[\lvert c(\boldsymbol{u})\rvert] die Anzahl der Symbole der komprimierten Nachricht. Die Kompressionsrate ist dann
+
+[stem]
+++++
+\frac{\lvert c(\boldsymbol{u})\rvert}{\lvert\boldsymbol{u}\rvert} \tag{4.6}
+++++
+
+Für die meisten Quellen und Codierungen stabilisiert sich der Quotient, wenn stem:[\boldsymbol{u}] immer länger wird und die Symbole korrekt statistisch verteilt sind. Als Maßzahl für die Kompressionsgüte dient deshalb
+
+[stem]
+++++
+L = \lim_{\lvert\boldsymbol{u}\rvert \to \infty} \frac{\lvert c(\boldsymbol{u})\rvert}{\lvert\boldsymbol{u}\rvert} \tag{4.7}
+++++
+
+Der Grenzwert gibt an, wie viele Symbole im Mittel für die Codierung eines Symbols der Originalnachricht verwendet werden.
+
+.Abbildung 4.12: Entropiecodierungen für eine Quelle mit stem:[p(\mathsf{a}) = \frac{12}{31}], stem:[p(\mathsf{b}) = \frac{6}{31}], stem:[p(\mathsf{c}) = \frac{5}{31}], stem:[p(\mathsf{d}) = p(\mathsf{e}) = \frac{4}{31}]
+[cols="1,1,1,1,1,1",options="header",width=60%]
+|===
+| |`a` |`b` |`c` |`d` |`e`
+|stem:[c_1] |`00` |`011` |`100` |`101` |`110`
+|stem:[c_2] |`00` |`01` |`10` |`110` |`111`
+|stem:[c_3] |`0` |`100` |`101` |`110` |`111`
+|===
+
+[.beispiel]
+.Beispiel: Kompressionsrate über Anfangsstücke
+====
+Eine typische Nachricht dieser Quelle beginnt mit `baecaadceabadaacebbacaceadbaabd…` (31 Symbole). Für die ersten 1, 2, 3, 4 und alle 31 Symbole liefert der Quotient (4.6):
+
+[cols="1,1,1,1,1,1",options="header",width=60%]
+|===
+| |1 |2 |3 |4 |31
+|stem:[c_1] |3,00 |2,50 |2,67 |2,75 |stem:[\frac{81}{31} \approx 2{,}61]
+|stem:[c_2] |2,00 |2,00 |2,33 |2,25 |stem:[\frac{70}{31} \approx 2{,}26]
+|stem:[c_3] |3,00 |2,00 |2,33 |2,50 |stem:[\frac{69}{31} \approx 2{,}23]
+|===
+====
+
+Sind für jedes Symbol stem:[\sigma_i] Auftrittswahrscheinlichkeit stem:[p_i] und Codewortlänge stem:[l_i] bekannt, lässt sich der Wert direkt ausrechnen:
+
+[.definition]
+.Definition 4.5
+====
+Es sei stem:[X] eine Datenquelle, die ihre Symbole stem:[\sigma_1, \ldots, \sigma_n] mit den Wahrscheinlichkeiten stem:[p_1, \ldots, p_n] emittiert. Die gewichtete Summe
+
+[stem]
+++++
+L(X,c) := \sum_{i=1}^{n} p_i l_i
+++++
+
+heißt _mittlere Codewortlänge_. stem:[l_i] ist die Länge des Codeworts stem:[c(\sigma_i)].
+====
+
+Geht aus dem Kontext hervor, welche Quelle stem:[X] bzw. Codierung stem:[c] gemeint ist, schreibt man stem:[L(c)], stem:[L(X)] oder schlicht stem:[L].
+
+.Abbildung 4.13: Mittlere Codewortlängen für die Quelle und die Codierungen aus Abb. 4.12
+[cols="1,5,2",options="header"]
+|===
+|Codierung |Rechnung |stem:[L]
+|stem:[c_1] |stem:[2 \cdot \frac{12}{31} + 3 \cdot \frac{6}{31} + 3 \cdot \frac{5}{31} + 3 \cdot \frac{4}{31} + 3 \cdot \frac{4}{31} = \frac{24+18+15+12+12}{31}] |stem:[\frac{81}{31} \approx 2{,}61290]
+|stem:[c_2] |stem:[2 \cdot \frac{12}{31} + 2 \cdot \frac{6}{31} + 2 \cdot \frac{5}{31} + 3 \cdot \frac{4}{31} + 3 \cdot \frac{4}{31} = \frac{24+12+10+12+12}{31}] |stem:[\frac{70}{31} \approx 2{,}25806]
+|stem:[c_3] |stem:[1 \cdot \frac{12}{31} + 3 \cdot \frac{6}{31} + 3 \cdot \frac{5}{31} + 3 \cdot \frac{4}{31} + 3 \cdot \frac{4}{31} = \frac{12+18+15+12+12}{31}] |stem:[\frac{69}{31} \approx 2{,}22581]
+|===
+
+stem:[c_3] hat die geringste mittlere Codewortlänge und komprimiert Nachrichten mit dieser Symbolverteilung am stärksten.
+
+=== 4.4 Entropiecodierungen
+
+==== 4.4.1 Shannon-Codierung
+
+Eines der ersten Verfahren zur Erzeugung längenvariabler Codes, beschrieben in Shannons Arbeit von 1948. Shannon spricht allgemein von Nachrichten der Länge stem:[N]; mit stem:[N = 1] entsprechen stem:[p_1, \ldots, p_n] den Wahrscheinlichkeiten der Symbole, und man erhält ein Verfahren zur Konstruktion präfixfreier längenvariabler Codes:
+
+. Die Symbole der Datenquelle nach absteigender Wahrscheinlichkeit sortieren.
+. Die kumulierten Summen stem:[P_i] berechnen:
++
+[stem]
+++++
+P_1 = 0, \qquad P_{i+1} = P_i + p_i \tag{4.8}
+++++
++
+stem:[p_i] ist in der Summe stem:[P_{i+1}], aber nicht in stem:[P_i] enthalten.
+. Das stem:[i]-te Codewort sind die ersten stem:[m_i] Nachkommabits der kumulierten Summe stem:[P_i], mit der Codewortlänge
++
+[stem]
+++++
+m_i = \left\lceil \log_2 \frac{1}{p_i} \right\rceil
+++++
+
+.Abbildung 4.14: Shannon-Codierung in Aktion
+image::L3-abb-4-14-shannon.png[width=560]
+
+Häufige Symbole erhalten kürzere Codewörter, seltene längere: Wird stem:[p_i] größer, sinkt stem:[\log_2 \frac{1}{p_i}]. Der Code aus Beispiel 2 ist genau stem:[c_1] aus Abb. 4.12.
+
+[discrete]
+===== Das Verfahren erzeugt immer einen präfixfreien Code
+
+Für die kumulierten Summen stem:[P_i] und Längen stem:[m_i] der sortierten Quelle folgt aus (4.8) für stem:[1 \le j \le n-i]:
+
+[stem]
+++++
+P_{i+j} = P_{i+j-1} + p_{i+j-1} \ge P_{i+j-1} + p_{i+j} \ge P_i + p_{i+j}
+++++
+
+also
+
+[stem]
+++++
+P_{i+j} - P_i \ge p_{i+j} \tag{4.9}
+++++
+
+Angenommen, der Code wäre nicht präfixfrei. Dann gibt es stem:[P_i] und stem:[P_{i+j}], sodass stem:[P_{i+j}] in den ersten stem:[m_{i+j}] Nachkommastellen mit stem:[P_i] übereinstimmt. Wegen stem:[\sum_i p_i = 1] sind beide Vorkommaanteile 0, die Differenz ist also
+
+[stem]
+++++
+P_{i+j} - P_i < 2^{-m_{i+j}} \tag{4.10}
+++++
+
+Wegen stem:[2^{-m_{i+j}} \le 2^{-\log_2 \frac{1}{p_{i+j}}} = 2^{\log_2 p_{i+j}} = p_{i+j}] folgt
+
+[stem]
+++++
+P_{i+j} - P_i < p_{i+j} \tag{4.11}
+++++
+
+im Widerspruch zu (4.9).
+
+==== 4.4.2 Fano-Codierung
+
+Verfahren von Robert M. Fano (1949):
+
+. Die Symbole nach ihren Auftrittswahrscheinlichkeiten sortieren.
+. In jedem Partitionierungsschritt die Symbole so durch eine Trennlinie in zwei Partitionen teilen, dass die Summe der Wahrscheinlichkeiten möglichst ausgewogen ist.
+. Wiederholen, bis nur noch Partitionen mit einem einzigen Symbol übrig sind.
+. Codewörter ablesen: Für jedes Symbol nachsehen, welchen Partitionen es zugeordnet wurde; für die obere Partition eine `0`, für die untere eine `1` notieren. Jeder Partitionierungsschritt trägt genau ein Bit bei.
+
+.Abbildung 4.15: Fano-Codierung
+image::L3-abb-4-15-fano.png[width=220]
+
+Im ersten Beispiel gelingt die Aufteilung perfekt, im zweiten bleibt eine gewisse Unausgewogenheit.
+
+* Die Bitfolgen in verschiedenen Partitionen sind stets paarweise verschieden; ein Codewort kann also nie der Anfang eines anderen sein. Die Fano-Codierung erzeugt immer einen präfixfreien Code.
+* Symbole mit hohen Wahrscheinlichkeiten bilden kleine Partitionen, solche mit niedrigen große. Je kleiner eine Partition, desto schneller terminiert das Verfahren, also bekommen häufige Symbole kürzere Codewörter.
+
+Vergleich mit Shannon: Für Beispiel 1 entsteht exakt der gleiche Code, für Beispiel 2 ein besserer, stem:[c_2] mit stem:[L \approx 2{,}258] statt stem:[c_1]. Aber auch stem:[c_2] ist nicht optimal, wie stem:[c_3] zeigt. Die Fano-Codierung liefert also einfach präfixfreie längenvariable Codes, aber nicht in allen Fällen optimale.
+
+==== 4.4.3 Huffman-Codierung
+
+Das Verfahren erzeugt für jede gedächtnislose Quelle einen optimalen längenvariablen Code, d. h. einen Code mit minimaler durchschnittlicher Codewortlänge.
+
+Jede Codierung lässt sich als Codebaum beschreiben. Die Pfade von der Wurzel zu den Blättern definieren die Codewörter; eine Kante nach links entspricht einer `0`, eine Kante nach rechts einer `1`. Präfixfrei sind die Codes, weil kein innerer Knoten mit einem Quellensymbol markiert ist.
+
+.Abbildung 4.16: Baumdarstellung der Entropiecodierungen aus Abbildung 4.12
+image::L3-abb-4-16-codebaeume.png[width=220]
+
+Im Folgenden stehen stem:[\sigma_1, \ldots, \sigma_n] für die Symbole einer Datenquelle stem:[X] und stem:[p_1 \ge p_2 \ge \ldots \ge p_n] für die monoton fallend sortierten Wahrscheinlichkeiten; stem:[l_i] ist die Länge des Codeworts von stem:[\sigma_i]. Zu minimieren ist
+
+[stem]
+++++
+L = p_1 l_1 + p_2 l_2 + \ldots + p_{n-1} l_{n-1} + p_n l_n \tag{4.12}
+++++
+
+Zwei Eigenschaften, die der Codebaum eines optimalen Codes erfüllen muss:
+
+* Er ist ein *saturierter* Binärbaum, d. h. jeder innere Knoten besitzt zwei Nachfolger. Sonst ließe sich der Knoten mit nur einem Nachfolger eliminieren, und der Code würde kürzer. Aus der Saturiertheit folgt, dass es mindestens zwei längste Pfade gibt.
+* Die Symbole stem:[\sigma_{n-1}] und stem:[\sigma_n] mit den geringsten Wahrscheinlichkeiten stehen an den Blättern zweier längstmöglicher Pfade. Sonst ließen sich die Symbole an den Blättern austauschen, und der Code würde besser.
+
+.Abbildung 4.17: Ist ein Baum nicht saturiert (links) oder sind die Blätter seiner längsten Pfade nicht mit den am seltensten vorkommenden Symbolen markiert (Mitte), so kann er keinen optimalen Code repräsentieren. In beiden Fällen lässt sich durch geringfügige Modifikationen ein Code mit geringerer mittlerer Codewortlänge erzeugen.
+image::L3-abb-4-17-saturiert.png[width=560]
+
+Der Baum enthält also ein Fragment, in dem stem:[\sigma_{n-1}] und stem:[\sigma_n] Geschwister sind (4.13). Ist stem:[l'] die Länge des Pfads von der Wurzel zu deren Vaterknoten, wird aus (4.12)
+
+[stem]
+++++
+\begin{aligned}
+L &= p_1 l_1 + p_2 l_2 + \ldots + p_{n-1}(l'+1) + p_n(l'+1) \\
+  &= p_1 l_1 + p_2 l_2 + \ldots + (p_{n-1} + p_n)\, l' + p_{n-1} + p_n
+\end{aligned}
+++++
+
+Es gilt also
+
+[stem]
+++++
+L = L' + (p_{n-1} + p_n) \tag{4.14}
+++++
+
+mit
+
+[stem]
+++++
+L' := p_1 l_1 + p_2 l_2 + \ldots + (p_{n-1} + p_n)\, l' \tag{4.15}
+++++
+
+.Abbildung 4.18: Sind stem:[\sigma_{n-1}] und stem:[\sigma_n] die Symbole mit den geringsten Auftrittswahrscheinlichkeiten, so muss ein optimaler Codebaum die dargestellte Form besitzen.
+image::L3-abb-4-18-dreieck.png[width=125]
+
+Nach (4.14) ist stem:[L] minimal, wenn stem:[L'] minimal ist. Nach (4.15) ist stem:[L'] die mittlere Codewortlänge einer Quelle stem:[X'], in der stem:[\sigma_{n-1}] und stem:[\sigma_n] durch ein neues Symbol stem:[\sigma'] mit Wahrscheinlichkeit stem:[p_{n-1} + p_n] ersetzt sind. Einen optimalen Code für stem:[X] erhält man, indem man das Dreieck in Abb. 4.18 durch den Codebaum eines optimalen Codes für stem:[X'] ersetzt. So wird das Problem für stem:[n] Symbole auf eines für stem:[n-1] Symbole zurückgeführt, bis der triviale Basisfall mit 2 Symbolen erreicht ist: ein Vaterknoten mit den Blättern stem:[\sigma_1] und stem:[\sigma_2].
+
+[.algorithmus]
+.Huffman-Codierung
+====
+* Erzeuge für jedes Symbol der Datenquelle ein Blatt und markiere es mit seiner Auftrittswahrscheinlichkeit.
+* Bestimme diejenigen zwei Knoten, die mit den niedrigsten Auftrittswahrscheinlichkeiten stem:[p_i] und stem:[p_j] markiert sind.
+* Erzeuge für die ausgewählten Knoten einen gemeinsamen Vaterknoten und markiere diesen mit der Summe stem:[p_i + p_j].
+* Wiederhole die Konstruktion, bis der Codebaum vollständig aufgebaut ist.
+====
+
+.Abbildung 4.19: Schrittweise Durchführung der Huffman-Codierung
+image::L3-abb-4-19-huffman.png[width=220]
+
+Am Beispiel der Quelle aus Abb. 4.12 entsteht der als optimal bezeichnete Baum stem:[c_3]. Hier war die Auswahl der Knoten stets eindeutig, im Allgemeinen ist sie das nicht: Je nach Entscheidung entstehen verschiedene, nicht isomorphe Huffman-Bäume, deren Codewörter sich auch in der Länge unterscheiden. Gleichwertig sind sie trotzdem.
+
+.Abbildung 4.20: Nicht immer ist die Huffman-Codierung eindeutig. Dennoch ist sichergestellt, dass stets optimale Codes entstehen.
+image::L3-abb-4-20-mehrdeutig.png[width=560]
+
+Beide Codes brauchen im Mittel stem:[L = \frac{11}{5}] Bit für ein Zeichen.
+
+==== 4.4.4 Decodierung präfixfreier Codes
+
+Bei präfixfreien Codes werden zum Codieren nur die Codewörter aneinandergehängt. Die Codierung
+
+[stem]
+++++
+\mathsf{A} \mapsto \mathtt{0},\quad \mathsf{R} \mapsto \mathtt{10},\quad \mathsf{B} \mapsto \mathtt{110},\quad \mathsf{D} \mapsto \mathtt{1110},\quad \mathsf{K} \mapsto \mathtt{1111} \tag{4.16}
+++++
+
+macht aus `ABRAKADABRA` die Bitfolge
+
+[stem]
+++++
+\mathtt{01101001111011100110100} \tag{4.17}
+++++
+
+Die Präfixfreiheit garantiert eine eindeutige Rekonstruktion. Zwei Algorithmen, die sich in Laufzeit und Platzverbrauch unterscheiden:
+
+*Baumtraversierung.* An der Wurzel starten und den Bitstrom Bit für Bit bearbeiten: bei `0` den linken, bei `1` den rechten Pfad wählen. In einem Blatt das Symbol ausgeben und zur Wurzel zurückkehren.
+
+.Abbildung 4.21: Decodierung eines Bitstroms durch Traversierung des Codebaums. Es ist das intuitiv naheliegendste, aber nicht das schnellste Verfahren.
+image::L3-abb-4-21-traversierung.png[width=220]
+
+*Decodiertabelle.* Die Tabelle enthält stem:[2^l] Einträge, wobei stem:[l] die Bitanzahl des längsten Codeworts ist; jeder Eintrag enthält ein Ausgabezeichen stem:[\sigma] und einen Offset stem:[i]. Ablauf:
+
+. Ein Schieberegister der Länge stem:[l] mit den Datenbits füllen.
+. Ist es voll, seinen Inhalt als Index interpretieren, die Tabelle an dieser Stelle auslesen und das Symbol stem:[\sigma] ausgeben.
+. stem:[i] Bits nachschieben und die Schritte wiederholen, bis alle Bits bearbeitet sind.
+
+Für (4.16) ist stem:[l = 4], die Tabelle hat also stem:[2^4 = 16] Einträge. Jede Zeile entspricht einem Bitmuster, und jedes Bitmuster beginnt mit genau einem Codewort stem:[c(\sigma)]; als Offset dient dessen Länge. In den letzten beiden Schritten ist das Register nicht mehr voll, die leeren Stellen dürfen aber beliebig ersetzt werden: Das Zeichen bleibt richtig.
+
+.Abbildung 4.22: Rückgewinnung einer präfixfrei codierten Nachricht mithilfe einer Decodiertabelle
+image::L3-abb-4-22-decodiertabelle.png[width=560]
+
+Eine optimierte Tabelle sagt in vielen Fällen mehrere Symbole auf einmal voraus. Am Ende der Decodierung ist dann darauf zu achten, keine Symbole auszugeben, die in der Nachricht nicht enthalten sind.
+
+.Abbildung 4.23: Beschleunigte Decodierung mithilfe einer optimierten Tabelle
+image::L3-abb-4-23-optimierte-tabelle.png[width=560]
+
+[cols="2,1,3",options="header"]
+|===
+|Verfahren |Schritte im Beispiel (23 Bit) |Speicherbedarf
+|Baumtraversierung |23 (jedes Bit einzeln) |nur für den Codebaum
+|Decodiertabelle |11 Schieberegisterschritte |wächst exponentiell mit der Bitbreite des längsten Codeworts
+|Optimierte Tabelle |7 Schieberegisterschritte |ebenso
+|===
+
+Bei größeren Codewortlängen ist die Tabelle nicht mehr anwendbar, und man muss traversieren.
+
+=== 4.5 Arithmetische Codierung
+
+Alle Entropiecodierungen haben einen prinzipbedingten Makel: Sie codieren zeichenweise, ein Codewort besteht also immer aus einer ganzzahligen Bitanzahl. Die Codewortlänge eines Symbols muss durch eine natürliche Zahl approximiert werden und liegt dadurch häufig etwas neben dem Optimum; die Kompressionsraten bleiben meist unter dem theoretisch Möglichen.
+
+Die *arithmetische Codierung* codiert die Nachricht als Ganzes. Die einzelnen Bits lassen sich nicht mehr eindeutig einem Nachrichtensymbol zuordnen. Der Nachricht wird ein reelles Intervall stem:[\lbrack a;b) \subseteq \lbrack 0;1)] zugeordnet, und darin wird die Zahl mit der kürzesten Binärdarstellung gesucht; deren binäre Nachkommastellen bilden das Codewort.
+
+.Abbildung 4.24: Arbeitsweise der arithmetischen Codierung
+image::L3-abb-4-24-arithmetisch.png[width=220]
+
+Nachrichten mit höherer Auftrittswahrscheinlichkeit erhalten größere Intervalle, denn je größer das Intervall, desto eher enthält es eine Zahl mit wenigen Nachkommastellen, und desto kürzer ist die Binärsequenz. Für ein optimales Ergebnis sollen sich die Intervallgrößen verhalten wie die Auftrittswahrscheinlichkeiten der Nachrichten.
+
+Intervallkonstruktion für gedächtnislose Quellen, wenn Auftrittswahrscheinlichkeiten und Nachrichtenlänge bekannt sind:
+
+. Mit dem halboffenen Intervall stem:[\lbrack 0;1)] beginnen und in so viele Partitionen unterteilen, wie das Quellenalphabet Elemente hat. Jedes Symbol erhält ein Intervall, dessen Länge proportional zu seiner Auftrittswahrscheinlichkeit ist.
+. Das Intervall des nächsten Nachrichtensymbols auswählen und die Partitionierung darin wiederholen.
+. Nach dem letzten Symbol liegt ein Intervall stem:[\lbrack a;b)] vor. Jede reelle Zahl stem:[c \in \lbrack a;b)] ist ein Repräsentant der Nachricht.
+. Den Repräsentanten mit der kürzesten Binärdarstellung suchen. Die Binärzahlen der Form stem:[0{,}b_1 b_2 b_3 \ldots b_n] legen ein mit stem:[n] immer dichteres Netz über stem:[\lbrack 0;1)], irgendwann also auch über jedes noch so kleine Intervall.
+
+Die Reihenfolge der Intervalle spielt für die Qualität keine Rolle; Encoder und Decoder müssen nur die gleiche Anordnung verwenden (im Beispiel lexikografisch).
+
+[.beispiel]
+.Beispiel: Nachricht `abac` mit stem:[p(\mathsf{a}) = \frac{1}{2}], stem:[p(\mathsf{b}) = p(\mathsf{c}) = \frac{1}{4}]
+====
+[cols="1,2,2",options="header",width=70%]
+|===
+|Symbol |gewähltes Intervall |Breite
+|`a` |stem:[\lbrack 0;\frac{1}{2})] |stem:[\frac{1}{2}]
+|`b` |stem:[\lbrack \frac{1}{4};\frac{3}{8})] |stem:[\frac{1}{8}]
+|`a` |stem:[\lbrack \frac{8}{32};\frac{10}{32})] |stem:[\frac{1}{16}]
+|`c` |stem:[\lbrack \frac{19}{64};\frac{20}{64})] |stem:[\frac{1}{64}]
+|===
+
+Für stem:[n = 6] liegt mit stem:[0{,}010011 = \frac{19}{64}] die erste Gitterzahl im Intervall, also `abac` ↦ `010011`.
+====
+
+.Abbildung 4.25: Schrittweise Intervallberechnung für die Nachricht `abac`
+image::L3-abb-4-25-intervalle.png[width=220]
+
+.Abbildung 4.26: Innerhalb des Intervalls stem:[\lbrack \frac{19}{64};\frac{20}{64})] wird die Zahl mit der kürzesten Binärdarstellung gesucht. Im Beispiel ist dies die Zahl 0,010011; folglich ist `010011` das Ergebnis der arithmetischen Codierung.
+image::L3-abb-4-26-gitter.png[width=400]
+
+[discrete]
+===== Länge der Bitfolge
+
+Sei stem:[\Sigma = \{\sigma_1, \ldots, \sigma_n\}] das Quellenalphabet, stem:[\boldsymbol{u} \in \Sigma^N] eine typische Nachricht der Länge stem:[N] einer gedächtnislosen Quelle mit den Wahrscheinlichkeiten stem:[p_1, \ldots, p_n]. Für große stem:[N] enthält stem:[\boldsymbol{u}] ungefähr stem:[p_1 N]-mal stem:[\sigma_1], stem:[p_2 N]-mal stem:[\sigma_2] und so fort. Also gilt für die Intervalllänge
+
+[stem]
+++++
+b - a \approx \underbrace{p_1 \cdot \ldots \cdot p_1}_{p_1 N\text{-mal}} \cdot \underbrace{p_2 \cdot \ldots \cdot p_2}_{p_2 N\text{-mal}} \cdot \ldots \cdot \underbrace{p_n \cdot \ldots \cdot p_n}_{p_n N\text{-mal}} = \prod_i p_i^{\,p_i N} \tag{4.18}
+++++
+
+Das Gitter der Binärzahlen mit stem:[l] Nachkommaziffern hat die Breite stem:[2^{-l}]. Das Intervall wird mit Sicherheit getroffen, wenn die Gitterbreite kleiner oder gleich stem:[b-a] ist, also wenn
+
+[stem]
+++++
+2^{-l} \le \prod_i p_i^{\,p_i N}
+++++
+
+Logarithmieren ergibt stem:[-l \le \sum_i p_i N \log_2 p_i] und damit
+
+[stem]
+++++
+l \ge N \sum_i p_i \log_2 \frac{1}{p_i} \tag{4.19}
+++++
+
+Der kleinste ganzzahlige Wert ist stem:[\lceil N \sum_i p_i \log_2 \frac{1}{p_i} \rceil]. Für diese Wahl von stem:[l] gilt
+
+[stem]
+++++
+N \sum_i p_i \log_2 \frac{1}{p_i} \le l \le 1 + N \sum_i p_i \log_2 \frac{1}{p_i} \tag{4.20}
+++++
+
+Die mittlere Codewortlänge ist hier stem:[L = \frac{l}{N}], die Bits pro Nachrichtensymbol. Division von (4.20) durch stem:[N] ergibt
+
+[stem]
+++++
+\sum_i p_i \log_2 \frac{1}{p_i} \le L \le \frac{1}{N} + \sum_i p_i \log_2 \frac{1}{p_i}
+++++
+
+Die arithmetische Codierung tastet sich also immer näher an die Grenze
+
+[stem]
+++++
+\sum_i p_i \log_2 \frac{1}{p_i} \tag{4.21}
+++++
+
+heran. In Kapitel 5 zeigt sich, dass kein Kompressionsverfahren diese Schranke unterschreiten kann; das Verfahren ist also optimal, d. h. es strebt mit zunehmender Nachrichtenlänge dem theoretischen Optimum zu.
+
+[discrete]
+===== Decodierung
+
+Der arithmetische Decoder führt mit Quellenalphabet und Auftrittswahrscheinlichkeiten die gleiche Intervallkonstruktion durch wie der Encoder. Die empfangene Bitsequenz sagt aber nichts über die Länge der Originalnachricht, er kann also nicht entscheiden, wann er stoppen muss: Für unendlich viele Nachrichten entsteht die gleiche Bitsequenz.
+
+.Abbildung 4.27: Für alle dargestellten Nachrichten produziert die arithmetische Codierung die gleiche Bitsequenz. Ohne das Wissen über die Nachrichtenlänge ist die ursprüngliche Symbolsequenz nicht eindeutig rekonstruierbar.
+====
+`abac` ↦ `010011`, `abaca` ↦ `010011`, `abacaa` ↦ `010011`, `abacaaa` ↦ `010011`, `abacaaaa` ↦ `010011`, …
+====
+
+Streng genommen ist die arithmetische Codierung in dieser Form also gar keine Codierung im Sinne von Definition 3.1. Praktisch muss dem Decoder die Länge mitgeteilt werden:
+
+* *Übermittlung der Nachrichtenlänge.* Die Länge wird getrennt codiert und dem Bitstrom vorangestellt. Für die Länge stem:[N] reichen stem:[\log_2 N] Bits, die mittlere Codewortlänge wächst also um stem:[\frac{\log_2 N}{N}], und dieser Wert strebt gegen 0. Das asymptotische Verhalten bleibt unbeeinflusst.
+* *Verwendung eines Endezeichens.* Das Quellenalphabet wird um ein Symbol ‚#‘ für das Nachrichtenende ergänzt; empfängt der Decoder es, bricht er die Intervallbildung ab. Mit der Auftrittswahrscheinlichkeit stem:[p_\#] strebt die mittlere Codewortlänge nach (4.21) gegen
++
+[stem]
+++++
+p_\# \log_2 \frac{1}{p_\#} + \sum_i p_i \log_2 \frac{1}{p_i}
+++++
++
+Für wachsendes stem:[N] konvergiert stem:[p_\#] gegen 0 und damit auch stem:[p_\# \log \frac{1}{p_\#}]. Das Endezeichen ändert das asymptotische Verhalten also nicht.
+
+Die arithmetische Codierung ist der Huffman-Codierung qualitativ überlegen, wird in der Praxis aber seltener eingesetzt. Zwei Gründe: Die Programmierung ist aufwendig, weil die Genauigkeit für die Darstellung der Zahlen aus stem:[\lbrack 0;1)] mit der Nachrichtenlänge wächst (komplizierte Zahlenformate oder trickreiche Implementierungen); und mehrere Algorithmen sind patentrechtlich geschützt. Der qualitative Vorteil ist meist gering, der Zusatzaufwand lohnt sich selten.
+
+=== 4.7 Substitutionscodierungen
+
+Substitutionscodierungen speichern Symbolfragmente, die in einer Nachricht mehrfach vorkommen, als Referenzen. Die Kompressionsrate hängt stark von der Struktur der Nachricht ab: Kehren lange Fragmente häufig wieder, wird die Ausgabe kompakt; sind Wiederholungen selten oder kurz, ist die Rate meist gering. Gut geeignet sind natürlichsprachliche Texte. Den Grundstein legten Jacob Ziv und Abraham Lempel 1977 mit dem *LZ77-Verfahren*; es folgten LZSS, LZ78, LZW und weitere Derivate.
+
+==== 4.7.1 Lempel-Ziv-77-Kompression
+
+Die LZ77-Kompression arbeitet mit einem zweigeteilten Schieberegister: links das *Suchfenster* (_search window_), in dem nach übereinstimmenden Fragmenten gesucht wird, rechts der *Vorschaupuffer* (_look-ahead buffer_) mit den als Nächstes zu bearbeitenden Symbolen.
+
+.Abbildung 4.41: Aufbau eines Schieberegisters für die LZ77-Kompression
+image::L3-abb-4-41-schieberegister.png[width=220]
+
+Ablauf:
+
+. Die Nachricht von rechts in das Register schieben, bis der Vorschaupuffer gefüllt ist. Das Suchfenster ist mit einem festgelegten Symbol aus stem:[\Sigma] initialisiert (bei Ziv und Lempel 0).
+. Ein möglichst großes Anfangsstück des Vorschaupuffers durch eine Referenz in das Suchfenster abdecken. Die Referenz ist ein Tripel stem:[\langle i, n, \sigma \rangle]: stem:[i] ist der Index im Suchfenster, an dem das Fragment beginnt, stem:[n] die Anzahl der übereinstimmenden Symbole, stem:[\sigma] das Folgezeichen, mit dem die Nachricht im Vorschaupuffer fortgesetzt wird.
+. Das bearbeitete Fragment nach links in das Suchfenster schieben und die freien Stellen rechts mit neuen Symbolen auffüllen.
+. Wiederholen, bis der Vorschaupuffer keine Symbole mehr enthält.
+
+[.beispiel]
+.Beispiel: Originalbeispiel von Ziv und Lempel
+====
+Nachricht `001010210210212021021200`, Suchfenster und Vorschaupuffer je 9 Zeichen, Vorbelegung mit 0. Der Vorschaupuffer beginnt mit `001`; die ersten beiden Symbole stehen auch im Suchfenster, das erste Tripel ist stem:[\langle 0,2,1 \rangle]. Nach vier Schritten terminiert das Verfahren mit
+
+[stem]
+++++
+\langle 0,2,1 \rangle \langle 7,3,2 \rangle \langle 6,7,2 \rangle \langle 2,8,0 \rangle \tag{4.28}
+++++
+====
+
+.Abbildung 4.42: Schrittweise Durchführung der LZ77-Kompression am Originalbeispiel von Jacob Ziv und Abraham Lempel
+image::L3-abb-4-42-lz77.png[width=560]
+
+Die Indexwahl ist nicht eindeutig: Statt stem:[\langle 0,2,1 \rangle] wären auch stem:[\langle 1,2,1 \rangle, \langle 2,2,1 \rangle, \ldots, \langle 8,2,1 \rangle] möglich. Bei stem:[\langle 8,2,1 \rangle] ragt die Referenz sogar in den Vorschaupuffer hinein. Das ist erlaubt, denn jedes Tripel gibt selbst Auskunft über die Zeichenfolge: Die Sequenz darf in den Vorschaupuffer verlängert werden, weil alle ihre Symbole eindeutig bestimmt sind.
+
+.Abbildung 4.43: Sequenzen, die aus dem Suchfenster kopiert werden, dürfen in den Vorschaupuffer hineinragen. Die Rekonstruktion ist auch in diesen Fällen eindeutig möglich.
+image::L3-abb-4-43-ueberlappung.png[width=220]
+
+*Darstellung im Quellenalphabet.* Ziv und Lempel verwenden das Quellenalphabet zugleich als Codealphabet und stellen jedes Tripel mit stem:[j + k + 1] Symbolen dar: stem:[j] für die Indexposition, stem:[k] für die Fragmentlänge, das letzte für stem:[\sigma]. Ist stem:[b] die Anzahl der Quellensymbole, wird eine Sequenz als Zahl in stem:[b]-adischer Darstellung gelesen.
+
+[.beispiel]
+.Beispiel: triadische Darstellung
+====
+Mit stem:[b = 3] und stem:[j = k = 2] steht `21102` für stem:[\langle 7,3,2 \rangle], denn stem:[i = 2 \cdot 3^1 + 1 \cdot 3^0 = 7] und stem:[n = 1 \cdot 3^1 + 0 \cdot 3^0 = 3]. Die Tripelfolge (4.28) wird zu `00021 21102 20212 02220`. Aus der Position eines Zeichens ist eindeutig erkennbar, zu welchem Tripel und welcher Komponente es gehört.
+====
+
+stem:[j] und stem:[k] begrenzen Suchfenster und Vorschaupuffer: Es lassen sich nur Indexpositionen zwischen 0 und stem:[b^j - 1] sowie Fragmentlängen zwischen 0 und stem:[b^k - 1] codieren. Im Beispiel ist stem:[b^j = b^k = 9]; daher die Größe beider Teile.
+
+*Binäre Darstellung.* Ebenso gut lassen sich Index und Länge als Dualzahlen und das Folgezeichen als binäres Codewort darstellen. Mit stem:[\mathtt{0} \mapsto \mathtt{00}], stem:[\mathtt{1} \mapsto \mathtt{01}], stem:[\mathtt{2} \mapsto \mathtt{10}] wird (4.28) zu `<0000,0010,01> <0111,0011,10> <0110,0111,10> <0010,1000,00>`, also zu `0000001001 0111001110 0110011110 0010100000`.
+
+==== 4.7.2 LZSS-Kompression
+
+Eine Alternative von James Storer und Thomas Szymanski (1982). Die LZ77-Tripel werden in zwei Komponenten aufgeteilt: die Referenz aus Index und Fragmentlänge, und das im Klartext gespeicherte Folgezeichen. Beide haben eigene Bitformate und können beliebig gemischt werden. Ein vorangestelltes *Indikatorbit* zeigt den Typ: Bei 0 folgt ein Klartextzeichen, bei 1 ein Index und eine Fragmentlänge.
+
+.Abbildung 4.44: Im LZSS-Format können Klartextzeichen und Referenzen gemischt werden. Eine Referenz wird erst dann erzeugt, wenn hierdurch ein kürzeres Bitmuster entsteht. Andernfalls werden die Symbole im Klartext codiert.
+image::L3-abb-4-44-lzss.png[width=220]
+
+Die Tripelfolge wird nach einer *Break-even-Strategie* umgesetzt: Referenzen werden nur verwendet, wenn dadurch eine Verkürzung entsteht; sonst wird das Fragment Zeichen für Zeichen im Klartext codiert.
+
+[.beispiel]
+.Beispiel: LZSS-Format für (4.28)
+====
+Ein Zeichen braucht 2 Bit, Index und Fragmentlänge je 4 Bit. Mit Indikatorbit also 3 Bit für ein Zeichen und 9 Bit für eine Referenz. Der *Break-even-Punkt* liegt bei 3 Zeichen: Längere Fragmente lohnen als Referenz, kürzere nicht, bei genau 3 Zeichen ist es gleichgültig. Referenzen auf Fragmente mit höchstens 3 Zeichen werden aufgelöst:
+
+[stem]
+++++
+\mathtt{00}\,\mathtt{1}\;\mathtt{010}\,\mathtt{2}\;\langle 6,7 \rangle\,\mathtt{2}\;\langle 2,8 \rangle\,\mathtt{0}
+++++
+
+Bitdarstellung (45 Bit):
+
+`000 000 001 000 001 000 010 101110110 010 110000010 000`
+====
+
+[NOTE]
+====
+Das Buch (S. 280) gibt diese Folge als `00010<6,7>2<2,8>0` und entsprechend mit den Bitgruppen `000 000 000 001 000 …` an. Dort fehlen die Folgezeichen `1` und `2` der ersten beiden Tripel: Beim Decodieren ergibt diese Folge nicht die Nachricht `001010210210212021021200`, sondern `0001001001002100100210`. Oben steht die nachgerechnete Fassung. Die Errata führen diese Stelle nicht auf.
+====
+
+Kein verlustfreies Verfahren verkürzt alle Nachrichten. Bei LZSS ist das leicht zu sehen: Wiederholt sich in einer Nachricht aus stem:[n] Symbolen kein einziges Fragment, werden alle Zeichen im Klartext codiert, und die Indikatorbits verlängern die Nachricht um stem:[n] Bit.
+
+==== 4.7.3 Lempel-Ziv-78-Kompression
+
+Während LZ77 den Inhalt des Suchfensters als Wörterbuch konstanter Länge verwendet, benutzt LZ78 eine dynamisch wachsende Tabelle, die anfangs leer ist und während der Kompression erweitert wird. Der Encoder durchsucht die Tabelle in jedem Schritt nach übereinstimmenden Fragmenten und gibt ein Paar stem:[\langle i, \sigma \rangle] aus: stem:[i] ist die Tabellenposition des referenzierten Fragments, stem:[\sigma] das Folgezeichen. Die Fragmentlänge steckt implizit im Wörterbuch. Index 0 steht für den Fall, dass keine übereinstimmende Sequenz gefunden wurde.
+
+[.beispiel]
+.Beispiel: Nachricht `ABABCBABABAAAAAAA`
+====
+Das Beispiel stammt von Terry Welch. Das erste Zeichen `A` steht noch nicht in der Tabelle: Ausgabe stem:[\langle 0, \mathsf{A} \rangle], `A` wird an Position 1 eingetragen. Analog stem:[\langle 0, \mathsf{B} \rangle]. Das dritte Symbol ist wieder `A`: Ausgabe stem:[\langle 1, \mathsf{B} \rangle], die Sequenz `AB` kommt in die Tabelle. Nach 9 Schritten:
+
+[stem]
+++++
+\langle 0,\mathsf{A} \rangle \langle 0,\mathsf{B} \rangle \langle 1,\mathsf{B} \rangle \langle 0,\mathsf{C} \rangle \langle 2,\mathsf{A} \rangle \langle 5,\mathsf{B} \rangle \langle 1,\mathsf{A} \rangle \langle 7,\mathsf{A} \rangle \langle 1,\mathsf{A} \rangle
+++++
+====
+
+.Abbildung 4.45: Schrittweise Durchführung der LZ78-Kompression am Beispiel der Nachricht `ABABCBABABAAAAAAA`
+image::L3-abb-4-45-lz78.png[width=560]
+
+Die Folgezeichen werden wie bei LZ77 mit einem Binärcode fester Länge codiert, z. B. stem:[\mathsf{A} \mapsto \mathtt{00}, \mathsf{B} \mapsto \mathtt{01}, \mathsf{C} \mapsto \mathtt{10}]. Für die Indizes hilft eine Beobachtung:
+
+.Merksatz
+====
+Bei der LZ78-Kompression liegt der Index des stem:[n]-ten Paares zwischen 0 und stem:[n-1].
+====
+
+Daher reichen für den Index des stem:[n]-ten Paares stem:[\lceil \log_2 n \rceil] Bits.
+
+.Abbildung 4.46: Im LZ78-Format wächst die Anzahl der Bits, die für die Codierung der Indizes verwendet wird, dynamisch an.
+image::L3-abb-4-46-lz78-bitformat.png[width=220]
+
+Die Paarfolge wird damit zu `00 001 0101 0010 01000 10101 00100 11100 000100`.
+
+*Decodierung.* Das Wörterbuch muss nicht übertragen werden: Es ist durch die Paarfolge eindeutig bestimmt. Der Decoder gibt für stem:[\langle i, \sigma \rangle] das Fragment an Position stem:[i] gefolgt von stem:[\sigma] aus und erzeugt daraus einen neuen Tabelleneintrag. So entsteht die gleiche Tabelle wie beim Encoder.
+
+.Abbildung 4.47: Das Wörterbuch muss bei der LZ78-Kompression nicht übertragen werden. Es wird bei der Decodierung automatisch rekonstruiert.
+image::L3-abb-4-47-lz78-decodierung.png[width=220]
+
+==== 4.7.4 Lempel-Ziv-Welch-Kompression
+
+Variante von LZ78 von Terry Welch (1984), die sich effizient in Hard- oder Software implementieren lässt. Die Tabelle wird nicht leer, sondern mit allen Quellensymbolen initialisiert; dadurch entfällt die Speicherung der Klartextzeichen, und die Ausgabe besteht nur aus Tabellenindizes. Bei Kompression auf Byteebene hat die Tabelle anfangs 256 Einträge.
+
+In jedem Schritt sucht der Encoder das längste passende Fragment in der Tabelle und gibt dessen Index aus. Durch die Initialisierung wird immer ein Fragment gefunden, die Fallunterscheidung von LZ78 entfällt, und Index 0 ist ein normaler Index. Neuer Tabelleneintrag: das referenzierte Fragment plus das nächste Nachrichtensymbol.
+
+[.beispiel]
+.Beispiel: Nachricht `ABABCBABABAAAAAAA`
+====
+Tabelle anfangs: 0 = `A`, 1 = `B`, 2 = `C`. Der Encoder findet `A` an Position 0, gibt 0 aus und erzeugt den Eintrag `AB`. Dann wird `B` bearbeitet: Ausgabe 1, neuer Eintrag `BA`. Nach 10 Schritten:
+
+[stem]
+++++
+0, 1, 3, 2, 4, 7, 0, 9, 10, 0 \tag{4.30}
+++++
+====
+
+.Abbildung 4.48: Schrittweise Durchführung der LZW-Kompression am Beispiel der Nachricht `ABABCBABABAAAAAAA`
+image::L3-abb-4-48-lzw.png[width=560]
+
+[NOTE]
+====
+Die unterste Tabelle in Abb. 4.48 (S. 286) ist mit „12. Codierungsschritt“ beschriftet. Sie zeigt den Stand nach dem 10. Schritt: Der Text nennt 10 Schritte, und die Ausgabe (4.30) hat 10 Zahlen. Die 12 ist der letzte Tabellenindex. Die Errata führen diese Stelle nicht auf.
+====
+
+Die Zahlenfolge wird mit wachsender Bitbreite binär codiert:
+
+.Merksatz
+====
+Bei der LZW-Kompression einer Nachricht stem:[\boldsymbol{u} \in \Sigma^{\unicode{x2B}}] liegt die stem:[n]-te Referenz zwischen 0 und stem:[\lvert\Sigma\rvert + n - 2].
+====
+
+Anders als bei LZ78 geht die Anzahl der Quellensymbole ein, weil die Tabelle initialisiert startet.
+
+.Abbildung 4.49: LZW-Bitformat für unsere Beispielnachricht
+image::L3-abb-4-49-lzw-bitformat.png[width=220]
+
+Für (4.30): `00 01 011 010 100 111 0000 1001 1010 0000`.
+
+*Decodierung.* Die Bitsequenz wird zuerst in die Zahlenfolge zurückübersetzt. Der Decoder startet mit der gleichen initialisierten Tabelle und gibt in jedem Schritt den referenzierten Wörterbuchinhalt aus. Für den neuen Tabelleneintrag braucht er das Folgezeichen; das erhält er durch eine Vorausschau auf die nächste Referenz. Im Beispiel: Erste Zahl 0, Ausgabe `A`, die nächste Zahl 1 zeigt auf `B`, also Eintrag `AB`.
+
+Sonderfall: Der Eintrag mit Index 7 wird erzeugt, und die nachfolgende Referenz verweist auf genau diesen Eintrag. Das ist kein Problem, denn für das Folgezeichen genügt das erste Zeichen des Eintrags, und das ist bekannt: Eintrag 7 beginnt mit `BA`, also mit `B`. Angehängt ergibt das `BAB`.
+
+.Abbildung 4.50: LZW-Dekompression unserer Beispielnachricht
+image::L3-abb-4-50-lzw-decodierung.png[width=220]
+
+Nach 10 Schritten ist die Nachricht rekonstruiert und das komplette Wörterbuch erzeugt, ohne dass ein Zeichen im Klartext übertragen wurde. Diese Eigenschaft macht LZW unter den betrachteten Substitutionscodierungen einzigartig.
+
+=== 4.8 Burrows-Wheeler-Transformation
+
+Die *Burrows-Wheeler-Transformation* ist keine Kompression im eigentlichen Sinne: Die Symbole einer Nachricht werden nicht verkürzt, sondern nur so umgeordnet (permutiert), dass gängige Kompressionsverfahren sie besser verarbeiten können. Sie dient als Vorverarbeitungsstufe. Die Idee geht auf David Wheeler (1978) zurück; bekannt wurde sie über den Bericht von Burrows und Wheeler von 1994 (_A Block-sorting Lossless Data Compression Algorithm_, SRC-124).
+
+[discrete]
+===== Codierung
+
+. *Rotieren:* Die *Rotationsmatrix* entsteht, indem die Nachricht mehrfach um ein Zeichen nach links rotiert wird und die Zeichenketten untereinander geschrieben werden. Bei stem:[N] Symbolen hat sie stem:[N] Zeilen und stem:[N] Spalten.
+. *Sortieren:* Die Zeilen lexikografisch sortieren. Dabei ändert sich nur die Reihenfolge der Zeilen.
+. *Ablesen:* Die Symbole der letzten Spalte von oben nach unten auslesen und zusammen mit der Nummer der Zeile ausgeben, in der sich die Originalnachricht befindet. Spalteninhalt = String stem:[L], Zeilennummer = Index stem:[I]; das Ergebnis ist das Paar stem:[(L, I)].
+
+.Abbildung 4.53: Burrows-Wheeler-Transformation der Nachricht `EIERBREI`
+image::L3-abb-4-53-bwt.png[width=560]
+
+Für stem:[S := \mathtt{EIERBREI}] (stem:[N = 8], Matrix mit 64 Feldern) ergibt sich stem:[(L, I) = (\mathtt{RRIIEEEB}, 2)].
+
+Warum die Ausgabe regelmäßiger ist: In `EIERBREI` kommt `E` dreimal vor und wird dabei zweimal mit `I` fortgesetzt, wie es für deutsche Texte typisch ist. Die Sortierung stellt die beiden `I` in der ersten Spalte direkt untereinander, und damit auch die zugehörigen `E` in der letzten Spalte. Dass auch das dritte `E` daneben steht, ist Zufall.
+
+Die Transformation ist auf Kontextabhängigkeiten angewiesen. Nur wenn Symbolkombinationen gehäuft vorkommen, entsteht in der letzten Spalte eine gewisse Ordnung. Für Nachrichten aus einer gedächtnislosen Quelle ist sie nutzlos: Die transformierte Nachricht ist dann genauso ungeordnet wie das Original.
+
+[discrete]
+===== Decodierung
+
+Aus dem Paar stem:[(L, I)] wird die sortierte Rotationsmatrix spaltenweise von links nach rechts rekonstruiert. Der Schlüssel ist die lexikografische Sortierung.
+
+* In jeder Spalte kommen die Symbole mit der gleichen Häufigkeit vor; jede Spalte ist eine Permutation der Originalnachricht. Die erste Spalte ist lexikografisch sortiert, entsteht also direkt durch Sortieren der Symbole.
+* Die Nachricht zyklisch betrachtet, bilden auch letztes und erstes Symbol ein Symbolpaar. Die sortierte Matrix enthält in erster und zweiter Spalte sämtliche Symbolpaare der Nachricht, in sortierter Reihenfolge; analog in den ersten drei Spalten alle Symboltripel.
+* Die letzte Spalte ist bekannt, denn sie ist mit stem:[L] identisch. Stellt man sie vor die erste Spalte, erhält man die Symbolpaare; sortiert man die Zeilen lexikografisch, entstehen die ersten zwei Spalten.
+
+.Abbildung 4.54: Werden die Symbolpaare lexikografisch angeordnet, so entstehen die ersten beiden Spalten der sortierten Rotationsmatrix.
+image::L3-abb-4-54-symbolpaare.png[width=220]
+
+.Abbildung 4.55: Werden die Symboltripel der Originalnachricht lexikografisch angeordnet, so entstehen die ersten drei Spalten der sortierten Rotationsmatrix.
+image::L3-abb-4-55-symboltripel.png[width=220]
+
+Verfahren: stem:[L] als Spalte voranstellen, die Zeilen lexikografisch sortieren, und das wiederholen, bis die Matrix vollständig ist. In Zeile stem:[I] steht dann die Originalnachricht.
+
+.Abbildung 4.56: Inverse Burrows-Wheeler-Transformation der Nachricht `(RRIIEEEB,2)`
+image::L3-abb-4-56-inverse-bwt.png[width=560]
+
+==== 4.8.1 Move-to-front-Codierung
+
+Burrows und Wheeler schlugen folgende Verarbeitungskette vor: Die transformierten Daten werden mit einem *Move-to-front-Codierer* weiterverarbeitet und anschließend Huffman-codiert.
+
+.Abbildung 4.57: Die Burrows-Wheeler-Transformation, kombiniert mit einem Move-to-front- und einem Huffman-Codierer
+image::L3-abb-4-57-kette.png[width=220]
+
+Die Move-to-front-Codierung übersetzt eine Symbolfolge in eine gleich lange Folge von Indizes aus einer sich dynamisch ändernden Liste:
+
+. Die Liste enthält anfangs die Symbole des Quellenalphabets in einer vorab festgelegten Reihenfolge (im Beispiel lexikografisch).
+. Für jedes Symbol den Index des Symbols ausgeben und das Symbol an den Anfang der Liste stellen. Die relative Position der anderen Symbole bleibt unverändert.
+
+.Abbildung 4.58: Move-to-front-Codierung am Beispiel der Nachricht `RRIIEEEB`
+image::L3-abb-4-58-mtf.png[width=560]
+
+[.beispiel]
+.Beispiel: `RRIIEEEB`
+====
+Mit der Liste `B E I R` entsteht die Folge `30303003`, und der Huffman-Encoder (`0` ↦ `0`, `3` ↦ `1`) liefert
+
+[stem]
+++++
+\mathtt{10101001} \tag{4.31}
+++++
+
+Ohne Move-to-front-Codierung liefert er `1010010100000011` bzw. `1101101010000111`, also eine doppelt so lange Binärsequenz. Die Move-to-front-Codierung hat die Wahrscheinlichkeitsverteilung so verändert, dass Huffman einen Code mit geringerer mittlerer Codewortlänge erzeugen kann.
+====
+
+== 5 Grenzen der Quellencodierung [.nk]#nicht klausurrelevant#
+
+Laut Leittext sind 5.1 und 5.2 empfehlenswert, um die Definition der (Shannon-)Entropie kennenzulernen, aber nicht verpflichtend.
+
+=== 5.1 Motivation [.nk]#nicht klausurrelevant#
+
+Alle Verfahren aus Kapitel 4 arbeiten verlustfrei. Das hat Konsequenzen: Man betrachte ein Kompressionsverfahren, das Bitsequenzen der Länge stem:[\le n] verarbeitet und wieder Bitsequenzen ausgibt. Die Sequenzen lassen sich in Ringen anordnen: innen die Sequenzen der Länge 1, dann die der Längen 2, 3 und so fort.
+
+.Abbildung 5.1: Jeder Ring steht für die Menge der Bitsequenzen einer bestimmten Länge. Eine Nachricht wird komprimiert, wenn sie von einem weiter außen liegenden Ring auf einen weiter innen liegenden Ring abgebildet wird.
+image::L3-abb-5-1-ringe.png[width=220]
+
+Ein Verfahren, das keine Nachricht verlängert, gibt es nicht. Verkürzen heißt, eine Sequenz eines äußeren Rings auf eine eines inneren abzubilden. Die Anzahl der Binärsequenzen verdoppelt sich von Ring zu Ring, die inneren Regionen bieten also zu wenig Platz. Jede verkürzte Nachricht belegt außerdem ein Codewort der inneren Ringe, das den Nachrichten dort fehlt. Dieser Mangel lässt sich nur ausgleichen, indem manche Sequenzen der inneren Ringe auf äußere abgebildet und damit verlängert werden.
+
+.Merksatz
+====
+Für jedes verlustfreie Kompressionsverfahren stem:[K] gilt: Gibt es Nachrichten, die durch stem:[K] verkürzt werden, so gibt es auch welche, die durch stem:[K] verlängert werden.
+====
+
+Die Formulierung bezieht sich auf Kompressionscodierungen mit identischem Quellen- und Codealphabet. Ein gutes Verfahren verkürzt möglichst alle häufig vorkommenden und verlängert nur selten vorkommende Nachrichten. Entscheidend sind die *typischen Nachrichten*, in denen die Symbole mit den Wahrscheinlichkeiten vorkommen, die die Quelle im Durchschnitt emittiert.
+
+=== 5.2 Entropie, Information, Redundanz [.nk]#nicht klausurrelevant#
+
+[.definition]
+.Satz 5.1
+====
+Es seien stem:[X] eine Datenquelle und stem:[p_1, \ldots, p_n] die Auftrittswahrscheinlichkeiten der emittierten Quellensymbole. Dann erfüllt jede präfixfreie Binärcodierung stem:[c] die Beziehung
+
+[stem]
+++++
+\sum_i p_i \log_2 \frac{1}{p_i} \le L(c)
+++++
+====
+
+_Beweis:_ Es seien stem:[l_1, \ldots, l_n] die Längen der Codewörter. Dann gilt
+
+[stem]
+++++
+\sum_i p_i \log_2 \frac{1}{p_i} - L = \sum_i p_i \left(\log_2 \frac{1}{p_i} - l_i\right) = \sum_i p_i \left(\log_2 \frac{1}{p_i} + \log_2 2^{-l_i}\right) = \sum_i p_i \log_2 \frac{2^{-l_i}}{p_i} \tag{5.1}
+++++
+
+Aus stem:[\ln x \le x - 1] (Abb. 5.3) folgt stem:[\log_2 x = (\log_2 \mathrm{e}) \ln x \le (\log_2 \mathrm{e})(x-1)], also
+
+[stem]
+++++
+\sum_i p_i \log_2 \frac{2^{-l_i}}{p_i} \le \sum_i p_i (\log_2 \mathrm{e}) \left(\frac{2^{-l_i}}{p_i} - 1\right) = (\log_2 \mathrm{e}) \sum_i \left(2^{-l_i} - p_i\right) = (\log_2 \mathrm{e}) \left(\sum_i 2^{-l_i} - 1\right) \tag{5.2}
+++++
+
+Da stem:[c] präfixfrei ist, gilt nach Satz 3.1 die Kraft’sche Ungleichung stem:[\sum_i 2^{-l_i} \le 1]. Angewendet auf (5.2) ergibt das stem:[\sum_i p_i \log_2 \frac{1}{p_i} - L \le (\log_2 \mathrm{e})(1-1) = 0]. ∎
+
+.Abbildung 5.3: Der natürliche Logarithmus wird durch die Funktion stem:[x-1] nach oben begrenzt. Lediglich an der Stelle stem:[x=1] berühren sich die beiden Graphen.
+image::L3-abb-5-3-logarithmus.png[width=200]
+
+Die untere Schranke ist
+
+[stem]
+++++
+\sum_i p_i \log_2 \frac{1}{p_i} \tag{5.3}
+++++
+
+[.beispiel]
+.Abbildung 5.4: Untere Schranke für die mittlere Codewortlänge präfixfreier Codierung
+====
+Für die Quelle aus Abb. 4.12:
+
+[stem]
+++++
+\sum_i p_i \log_2 \frac{1}{p_i} = \frac{12}{31} \log_2 \frac{31}{12} + \frac{6}{31} \log_2 \frac{31}{6} + \frac{5}{31} \log_2 \frac{31}{5} + \frac{4}{31} \log_2 \frac{31}{4} + \frac{4}{31} \log_2 \frac{31}{4} \approx 2{,}17552
+++++
+====
+
+[.definition]
+.Satz 5.2
+====
+Es seien stem:[X] eine Datenquelle und stem:[p_1, \ldots, p_n] die Auftrittswahrscheinlichkeiten der emittierten Quellensymbole. Dann gibt es eine präfixfreie Codierung stem:[c] mit der Eigenschaft
+
+[stem]
+++++
+L(c) < \sum_i p_i \log_2 \frac{1}{p_i} + 1
+++++
+====
+
+_Beweis:_ Wähle die Längen
+
+[stem]
+++++
+l_i = \left\lceil \log_2 \frac{1}{p_i} \right\rceil \tag{5.4}
+++++
+
+Das ist äquivalent zu
+
+[stem]
+++++
+l_i \ge \log_2 \frac{1}{p_i} \tag{5.5}
+++++
+
+[stem]
+++++
+l_i < \log_2 \frac{1}{p_i} + 1 \tag{5.6}
+++++
+
+Aus (5.5) folgt stem:[-l_i \le \log_2 p_i] und damit stem:[\sum_i 2^{-l_i} \le \sum_i 2^{\log_2 p_i} = \sum_i p_i = 1]. Die Längen erfüllen also die Kraft’sche Ungleichung, und nach Satz 3.1 existiert eine präfixfreie Codierung mit diesen Codewortlängen. Mit (5.6) gilt
+
+[stem]
+++++
+L(c) = \sum_i p_i l_i < \sum_i p_i \left(\log_2 \frac{1}{p_i} + 1\right) = \sum_i p_i \log_2 \frac{1}{p_i} + \sum_i p_i = \sum_i p_i \log_2 \frac{1}{p_i} + 1
+++++
+
+∎
+
+[.definition]
+.Definition 5.1 (Entropie gedächtnisloser Quellen)
+====
+Für eine _gedächtnislose_ Quelle stem:[X], die ihre Symbole stem:[\sigma_1, \ldots, \sigma_n] mit den Wahrscheinlichkeiten stem:[p_1, \ldots, p_n] emittiert, nennen wir
+
+[stem]
+++++
+\mathrm{H}(X) := \sum_i p_i \log_2 \frac{1}{p_i}
+++++
+
+die _Entropie_ von stem:[X].
+====
+
+Anschaulich: Aus 3.6 ist bekannt, dass einem Ereignis der Wahrscheinlichkeit stem:[p] der Informationsgehalt stem:[\log_2 \frac{1}{p}] zugewiesen wird.
+
+[.definition]
+.Definition 5.2 (Informationsgehalt eines Zeichens)
+====
+Für eine _gedächtnislose_ Quelle stem:[X], die ihre Symbole stem:[\sigma_1, \ldots, \sigma_n] mit den Wahrscheinlichkeiten stem:[p_1, \ldots, p_n] emittiert, nennen wir
+
+[stem]
+++++
+I(\sigma_i) := \log_2 \frac{1}{p_i}
+++++
+
+den _Informationsgehalt_ von stem:[\sigma_i].
+====
+
+.Abbildung 5.5: Der Informationsgehalt eines Zeichens nimmt mit steigender Auftrittswahrscheinlichkeit kontinuierlich ab.
+image::L3-abb-5-5-informationsgehalt.png[width=200]
+
+Damit ist stem:[\mathrm{H}(X) = \sum_i p_i I(\sigma_i)]: Die Entropie einer gedächtnislosen Quelle stem:[X] ist die Information in Bit, die stem:[X] pro Symbol im Durchschnitt emittiert. Die Quelle aus Abb. 5.4 emittiert also ca. 2,17552 Bit pro Symbol.
+
+Für eine Bernoulli-Quelle stem:[X], die `0` mit Wahrscheinlichkeit stem:[p] und `1` mit Wahrscheinlichkeit stem:[1-p] emittiert, ist
+
+[stem]
+++++
+\mathrm{H}_2(X,p) = p \log_2 \frac{1}{p} + (1-p) \log_2 \frac{1}{1-p} = -p \log_2 p - (1-p) \log_2 (1-p)
+++++
+
+.Abbildung 5.6: Entropie einer Bernoulli-Quelle, die ihre beiden Symbole mit den Wahrscheinlichkeiten stem:[p] und stem:[1-p] emittiert
+image::L3-abb-5-6-bernoulli-entropie.png[width=200]
+
+* Bei stem:[p = 0] und stem:[p = 1] hat die Funktion je eine Nullstelle: Die Quelle emittiert stets das gleiche Symbol, die Sequenz ist vorhersagbar, und ein Symbol liefert keine Information.
+* Das Maximum liegt bei gleich wahrscheinlichen Symbolen: stem:[\mathrm{H}_2(X, \frac{1}{2}) = 1]. Die Quelle emittiert pro Symbol exakt 1 Bit an Information.
+
+[discrete]
+===== Erweiterung auf gedächtnisbehaftete Quellen
+
+.Abbildung 5.7: Diese Markov-Quelle der Ordnung 1 ist so gestaltet, dass die Beobachtung des Zeichens `C` keinerlei Information liefert. Dies zeigt, dass der Entropiebegriff nicht eins zu eins von gedächtnislosen auf gedächtnisbehaftete Quellen übertragen werden darf.
+image::L3-abb-5-7-markov.png[width=220]
+
+Für die Quelle aus Abb. 5.7 ist stem:[p(\mathsf{A}) = \frac{1}{2}], stem:[p(\mathsf{B}) = p(\mathsf{C}) = \frac{1}{4}]. Nach Definition 5.2 brächte `C` einen Informationsgewinn von 2 Bit. Tatsächlich bringt es keine Information, denn `C` kommt genau dann, wenn vorher `B` emittiert wurde. Es wird also eine allgemeinere Formel gebraucht.
+
+.Abbildung 5.8: Gedächtnislose Quellen lassen sich als Zustandsdiagramme mit genau einem Zustand beschreiben.
+image::L3-abb-5-8-zustand.png[width=220]
+
+Eine gedächtnislose Quelle hat einen einzigen Zustand (Nummer 1) mit einer ausgehenden Kante je Symbol. Ist stem:[p_{1j}] die Wahrscheinlichkeit, diesen Zustand entlang der stem:[j]-ten Kante zu verlassen, ist stem:[\mathrm{H}(X) := \sum_j p_{1j} \log_2 \frac{1}{p_{1j}}].
+
+Gedächtnisbehaftete Quellen haben mehrere Zustände mit je einer individuellen Entropie. Ist stem:[p_{ij}] die Wahrscheinlichkeit, Zustand stem:[i] entlang der stem:[j]-ten Kante zu verlassen, ist
+
+[stem]
+++++
+\mathrm{H}_i(X) := \sum_j p_{ij} \log_2 \frac{1}{p_{ij}}
+++++
+
+die Information in Bit, die stem:[X] im Zustand stem:[i] pro Symbol im Durchschnitt emittiert. Mit der Wahrscheinlichkeit stem:[P_i], dass sich stem:[X] im stem:[i]-ten Zustand befindet, ergibt die gewichtete Summe:
+
+[.definition]
+.Definition 5.3 (Entropie)
+====
+Für eine Datenquelle, die sich mit der Wahrscheinlichkeit stem:[P_i] im stem:[i]-ten Zustand aufhält, nennen wir
+
+[stem]
+++++
+\mathrm{H}(X) := \sum_i P_i \mathrm{H}_i(X) = \sum_{i,j} P_i p_{ij} \log_2 \frac{1}{p_{ij}}
+++++
+
+die _Entropie_ von stem:[X].
+====
+
+Für gedächtnislose Quellen degeneriert die Formel zu Definition 5.1.
+
+[.beispiel]
+.Beispiel: Entropie der Markov-Quelle aus Abb. 4.8
+====
+Zuerst die individuellen Entropien (Abb. 5.9), dann die Aufenthaltswahrscheinlichkeiten stem:[P_\mathsf{A}], stem:[P_\mathsf{B}], stem:[P_\mathsf{C}]. Diese lassen sich nicht direkt ablesen, aber über die Kantenmarkierungen als lineares Gleichungssystem aufstellen (Abb. 5.10). Es hat die eindeutige Lösung
+
+[stem]
+++++
+P_\mathsf{A} = \frac{1}{3}, \qquad P_\mathsf{B} = \frac{16}{27}, \qquad P_\mathsf{C} = \frac{2}{27}
+++++
+
+Damit
+
+[stem]
+++++
+\mathrm{H}(X) = P_\mathsf{A} \cdot \mathrm{H}_\mathsf{A}(X) + P_\mathsf{B} \cdot \mathrm{H}_\mathsf{B}(X) + P_\mathsf{C} \cdot \mathrm{H}_\mathsf{C}(X) \approx \frac{1}{3} \cdot 0{,}722 + \frac{16}{27} \cdot 1 + \frac{2}{27} \cdot 1{,}361 \approx 0{,}934
+++++
+
+Die Quelle emittiert also pro Symbol im Durchschnitt etwas weniger als 1 Bit an Information.
+====
+
+.Abbildung 5.9: Berechnung der individuellen Entropien
+image::L3-abb-5-9-individuell.png[width=560]
+
+.Abbildung 5.10: Berechnung der Aufenthaltswahrscheinlichkeiten stem:[P_\mathsf{A}], stem:[P_\mathsf{B}] und stem:[P_\mathsf{C}]
+image::L3-abb-5-10-aufenthalt.png[width=220]
+
+[.definition]
+.Definition 5.4 (Redundanz)
+====
+Sei stem:[X] eine Datenquelle und stem:[c] eine Codierung. Die Differenz
+
+[stem]
+++++
+R(X,c) := L(c) - \mathrm{H}(X)
+++++
+
+heißt _Redundanz_. Eine Codierung mit stem:[R = 0] ist _redundanzfrei_.
+====
+
+Für gedächtnislose Quellen ist die Redundanz jedes präfixfreien Codes nach Satz 5.1 stem:[\ge 0]. Sie gibt an, wie weit die mittlere Codewortlänge von der Entropieschranke entfernt ist, und eignet sich zum Vergleich von Codierungen.
+
+.Abbildung 5.11: Redundanzberechnung für die Quelle aus Abb. 4.12 mit stem:[\mathrm{H}(X) = 2{,}17552]
+[cols="1,1,1",options="header",width=50%]
+|===
+|Codierung |stem:[L(c)] |stem:[R(X,c)]
+|stem:[c_1] |2,61290 |0,43738
+|stem:[c_2] |2,25806 |0,08254
+|stem:[c_3] |2,22581 |0,05029
+|===
