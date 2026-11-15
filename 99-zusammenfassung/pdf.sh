@@ -22,7 +22,11 @@ cat > "$tmp/docinfo.html" <<'EOF'
 @media print {
   body { font-size: 10.5pt; }
   #header, #content, #footer { max-width: none; padding: 0; }
-  .imageblock, .stemblock, .exampleblock, .admonitionblock, table { break-inside: avoid; }
+  /* Kleine Einheiten zusammenhalten, lange Kästen und Tabellen dürfen umbrechen */
+  .imageblock, .stemblock, .admonitionblock, .exampleblock.algorithmus, tr { break-inside: avoid; }
+  p, pre { orphans: 3; widows: 3; }
+  /* Einleitende Zeile nicht von Block, Tabelle oder Liste trennen */
+  .paragraph:has(+ .literalblock, + .listingblock, + .tableblock, + .stemblock, + .ulist, + .olist) { break-after: avoid; }
   h2, h3, h4, h5, .title { break-after: avoid; }
   #footer { display: none; }
 }
