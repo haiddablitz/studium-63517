@@ -1,0 +1,1993 @@
+= 63517 Informations- und Kodierungstheorie – L4: Kanalcodierung
+:doctype: article
+:lang: de
+:stem: latexmath
+:toc: left
+:toc-title: Inhalt
+:toclevels: 3
+:imagesdir: images
+:figure-caption!:
+:table-caption!:
+:example-caption!:
+:note-caption: Hinweis
+:icons: font
+
+include::../stil.adoc[]
+
+Vollständige Zusammenfassung pro Abschnitt. +
+Quelle: 63517 Informations- und Kodierungstheorie, Lektion 4 = Kapitel 6 bis einschließlich 6.4.5 des Basistexts (Hoffmann, Einführung in die Informations- und Codierungstheorie, 2. Auflage), Ausgabe WiSe 2026/27. Gliederung und Nummerierung entsprechen der Quelle; einzelne Seitenverweise beziehen sich auf diese Ausgabe. +
+Nicht enthalten: Kapitelvorspann, historische Zitate, Kalenderblatt zu Richard W. Hamming, Fotos und Illustrationen (Abb. 6.6, 6.7, 6.25, 6.53, 6.61, 6.65), 6.4.6 ff. (Hadamard-, Simplex-, Reed-Muller-Codes, Faltungscodes; laut Leittext nicht verpflichtend), 6.6 Übungsaufgaben.
+
+== 6 Kanalcodierung
+
+Das Kapitel behandelt Codierungen, die Übertragungsfehler erkennen oder korrigieren: Prüfziffercodes aus der Praxis (6.2), die formale Definition von Fehlererkennung und -korrektur über Hamming- und Code-Distanz (6.3) und die wichtigsten linearen Kanalcodes mit Syndromdecodierung, Hamming-, zyklischen, BCH- und Reed-Solomon-Codes (6.4).
+
+=== 6.1 Motivation
+
+Bisher wurde angenommen, dass jede Bitsequenz fehlerfrei beim Empfänger ankommt. Der unbedachte Einsatz einer Codierung kann die Fehleranfälligkeit aber massiv erhöhen: Bei einer längenvariablen Codierung kann ein einziges verfälschtes Bit dazu führen, dass sämtliche folgenden Symbole falsch decodiert werden.
+
+.Abbildung 6.1: Ein einziges defektes Bit reicht aus, damit die Nachricht vollständig falsch decodiert wird.
+image::L4-abb-6-1-fehlerfortpflanzung.png[width=200]
+
+Mit A ↦ `10`, B ↦ `01`, C ↦ `001` wird AAAAAAAA… zu `1010101010101010`…; kippt das erste Bit, decodiert der Empfänger CBBBBBBB….
+
+Die *Kanalcodierung* bereitet die Ausgabe eines Quellencodierers so auf, dass der gesendete Symbolstrom robuster gegenüber Übertragungsfehlern wird. Manche Kanalcodierungen können Fehler lediglich erkennen, andere in gewissem Umfang auch korrigieren (*fehlererkennende* und *fehlerkorrigierende* Codes).
+
+=== 6.2 Prüfziffercodes
+
+Beim geraden Paritätscode ist eine Bitsequenz stem:[v_0 v_1 \ldots v_{n-1}] genau dann ein gültiges Codewort, wenn
+
+[stem]
+++++
+v_0 + v_1 + \ldots + v_{n-1} \equiv 0 \pmod 2 \qquad (6.1)
+++++
+
+Die Kongruenz (6.1) ist die definierende Eigenschaft des Paritätscodes. Er ist ein Spezialfall der *Prüfziffercodes*:
+
+[.definition]
+.Definition 6.1 (Prüfziffercode)
+====
+Ein Code stem:[C \subseteq \mathbb{N}^n] heißt _Prüfziffercode_, wenn ein Modul stem:[p] und Gewichte stem:[g_0, \ldots, g_{n-1}] mit der folgenden Eigenschaft existieren:
+
+[stem]
+++++
+v_0 v_1 \ldots v_{n-1} \in C \;\Leftrightarrow\; \sum_i g_i v_i \equiv 0 \pmod p
+++++
+====
+
+Mit stem:[p = 2] und allen Gewichten gleich 1 erhält man den stem:[n]-stelligen Paritätscode. Prüfziffercodes werden vor allem eingesetzt, wenn Zahlenfolgen manuell über eine Tastatur eingegeben werden; typische Fehler sind dann eine falsch eingetippte Ziffer oder zwei vertauschte Ziffern (Zahlendreher).
+
+[.beispiel]
+.Beispiel: zwei dreistellige Prüfziffercodes über dem Alphabet stem:[\{0,1,2,3\}]
+====
+Code aus Abb. 6.2 mit
+
+[stem]
+++++
+3 \cdot v_0 + 1 \cdot v_1 + 3 \cdot v_2 \equiv 0 \pmod 4 \qquad (6.2)
+++++
+
+Jeder einzelne Ziffernfehler führt zu einer Symbolsequenz, die (6.2) widerspricht: Der Code ist *1-fehlererkennend*. Zifferndreher werden nur manchmal erkannt: Aus `213` wird durch Vertauschen der ersten beiden Ziffern `123` (kein Codewort, erkannt), durch Vertauschen der zweiten und dritten Ziffer `231` (ebenfalls Codewort, nicht erkannt).
+
+Code aus Abb. 6.3 mit
+
+[stem]
+++++
+3 \cdot v_0 + 2 \cdot v_1 + 3 \cdot v_2 \equiv 0 \pmod 4 \qquad (6.3)
+++++
+
+Die Vertauschung zweier benachbarter Ziffern führt immer zu einer Symbolsequenz, die kein Codewort ist; dafür ist der Code nicht mehr 1-fehlererkennend: `210` und `230` sind beide Codewörter und unterscheiden sich nur in einer Ziffer.
+====
+
+.Abbildung 6.2: Dreistelliger Prüfziffercode mit dem Modul 4 und den Gewichten 3, 1, 3
+image::L4-abb-6-2-pruefziffer-314.png[width=220]
+
+.Abbildung 6.3: Dreistelliger Prüfziffercode mit dem Modul 4 und den Gewichten 3, 2, 3
+image::L4-abb-6-3-pruefziffer-324.png[width=220]
+
+==== 6.2.1 Erkennung von Einzelfehlern
+
+Es sei stem:[v_0 v_1 \ldots v_{n-1}] das gesendete Codewort und stem:[w_0 w_1 \ldots w_{n-1}] die empfangene Symbolsequenz, in der nur das Symbol stem:[v_k] verfälscht wurde (stem:[w_k \ne v_k], stem:[w_i = v_i] für stem:[i \ne k]). Dann gilt
+
+[stem]
+++++
+\sum_i g_i w_i \equiv 0 \pmod p \;\Leftrightarrow\; g_k (w_k - v_k) \equiv 0 \pmod p \qquad (6.4)
+++++
+
+(Nebenrechnung: in stem:[\sum_i g_i w_i] den Summanden stem:[g_k w_k] abspalten, für stem:[i \ne k] stem:[w_i = v_i] einsetzen und stem:[\sum_i g_i v_i \equiv 0] abziehen.) Der Code erkennt den Einzelfehler also genau dann, wenn die Kongruenz
+
+[stem]
+++++
+g_k (w_k - v_k) \equiv 0 \pmod p \qquad (6.5)
+++++
+
+neben der trivialen Lösung stem:[w_k = v_k] keine weiteren Lösungen hat. Zwei Fälle:
+
+* *stem:[g_k] und stem:[p] teilerfremd:* Nach Satz 2.1 besitzt stem:[g_k] ein eindeutig bestimmtes Inverses stem:[g_k^{-1}]. Multiplikation beider Seiten damit ergibt stem:[w_k - v_k \equiv 0 \pmod p]; stem:[w_k = v_k] ist die einzige Lösung, der Code ist 1-fehlererkennend.
+* *stem:[g_k] und stem:[p] nicht teilerfremd:* Dann ist stem:[g_k = q g_k'] und stem:[p = q p'] mit stem:[1 \le g_k' < g_k] und stem:[1 \le p' < p]. Aus stem:[g_k' \cdot q p' \equiv 0 \pmod{qp'}] folgt stem:[g_k p' \equiv 0 \pmod p]. Jede Wertekombination mit stem:[w_k - v_k = p'] löst (6.5), und wegen stem:[1 \le p' < p] gibt es solche Werte mit stem:[w_k \ne v_k]: Der Fehler bleibt unentdeckt, der Code ist nicht 1-fehlererkennend.
+
+[.definition]
+.Satz 6.1
+====
+Ein Prüfziffercode, der über die Beziehung
+
+[stem]
+++++
+\sum_i g_i v_i \equiv 0 \pmod p
+++++
+
+gegeben ist, erkennt genau dann alle Einzelfehler an der Stelle stem:[k], wenn das Gewicht stem:[g_k] ein Element der Menge stem:[\mathbb{Z}_p^*] ist.
+====
+
+Der Code aus Abb. 6.2 verwendet mit stem:[g_0 = 3], stem:[g_1 = 1], stem:[g_2 = 3] nur Gewichte aus stem:[\mathbb{Z}_4^* = \{1,3\}] und erkennt jeden Einzelfehler. Der Code aus Abb. 6.3 benutzt mit stem:[g_1 = 2 \notin \mathbb{Z}_4^*] ein Gewicht, bei dem Einzelfehler nur an der ersten und letzten Stelle sicher erkannt werden. stem:[g_1 \notin \mathbb{Z}_4^*] heißt nicht, dass gar kein Fehler an der mittleren Stelle erkannt wird – nur nicht alle: Es gibt immer ein Codewort, das durch Austausch einer einzelnen Ziffer in ein anderes Codewort übergeht.
+
+==== 6.2.2 Erkennung von Vertauschungsfehlern
+
+Die empfangene Sequenz stem:[w_0 \ldots w_{n-1}] entstehe aus dem Codewort stem:[v_0 \ldots v_{n-1}] durch Vertauschung von stem:[v_k] mit stem:[v_l] (stem:[0 \le k < l < n]): stem:[w_k = v_l], stem:[w_l = v_k], stem:[w_i = v_i] für stem:[i \ne k] und stem:[i \ne l]. Mit einer analogen Nebenrechnung folgt
+
+[stem]
+++++
+\sum_i g_i w_i \equiv 0 \pmod p \;\Leftrightarrow\; (g_k - g_l)(v_k - v_l) \equiv 0 \pmod p \qquad (6.6)
+++++
+
+Die Vertauschung wird genau dann erkannt, wenn diese Kongruenz neben stem:[v_k = v_l] keine weiteren Lösungen hat, d. h. wenn stem:[g_k - g_l] und stem:[p] teilerfremd sind.
+
+[.definition]
+.Satz 6.2
+====
+Ein Prüfziffercode, der über die Beziehung
+
+[stem]
+++++
+\sum_i g_i v_i \equiv 0 \pmod p
+++++
+
+gegeben ist, erkennt eine Vertauschung von stem:[v_k] mit stem:[v_l] genau dann, wenn die Zahl stem:[g_k - g_l] ein Element der Menge stem:[\mathbb{Z}_p^*] ist.
+====
+
+Der Code aus Abb. 6.3 (Gewichte 3, 2, 3) hat die Differenzen stem:[g_0 - g_1] und stem:[g_1 - g_2] in stem:[\mathbb{Z}_4^*] und erkennt jeden Zifferndreher benachbarter Ziffern. Beim Code aus Abb. 6.2 (Gewichte 3, 1, 3) sind beide Differenzen kongruent 2, und stem:[2 \notin \mathbb{Z}_4^*]: Gewisse Zifferndreher bleiben unerkannt.
+
+==== 6.2.3 Prüfziffercodes aus der Praxis
+
+[cols="3,3,2,2",options="header"]
+|===
+|Code |Prüfvorschrift |Einzelfehler |Vertauschung
+
+|EAN-13
+|stem:[\sum_{i \text{ gerade}} v_i + \sum_{i \text{ ungerade}} 3 v_i \equiv 0 \pmod{10}]
+|immer erkannt
+|nicht immer
+
+|ISBN-10
+|(6.7), Gewichte 10, 9, …, 1, Modul 11
+|immer erkannt
+|immer erkannt
+
+|ISBN-13
+|wie EAN-13
+|immer erkannt
+|nicht immer
+
+|PZN
+|(6.8), Gewichte 2, 3, …, 7, Modul 11
+|immer erkannt
+|immer erkannt
+
+|Luhn-Code
+|(6.9)/(6.10), Gewichte 2 und 1 mit Quersummenregel, Modul 10
+|immer erkannt
+|nicht immer
+
+|Personalausweis
+|Gewichte 7, 3, 1, Modul 10
+|immer erkannt
+|nicht immer
+|===
+
+[discrete]
+===== Europäische Artikelnummer (EAN)
+
+Handelsprodukte tragen eine 8- oder 13-stellige *Europäische Artikelnummer* (EAN), im Klartext und als Barcode. Bei der EAN-13 bilden die ersten drei Ziffern die Länderkennung; es folgen 9 Ziffern, die sich in zwei Abschnitte unterschiedlicher Länge aufteilen (Unternehmensnummer, Artikelnummer). Die letzte Ziffer ist die Prüfziffer; sie wird so gewählt, dass für stem:[v_0 v_1 \ldots v_{12}] gilt:
+
+[stem]
+++++
+(v_0 + v_2 + \ldots + v_{12}) + (3v_1 + 3v_3 + \ldots + 3v_{11}) \equiv 0 \pmod{10}
+++++
+
+Die Gewichte 1 und 3 stammen beide aus stem:[\mathbb{Z}_{10}^* = \{1,3,7,9\}]: Nach Satz 6.1 wird jede einzelne falsch eingegebene Ziffer erkannt. Die Differenz zweier Gewichte ist 0 oder 2, beide nicht in stem:[\mathbb{Z}_{10}^*]: Nach Satz 6.2 werden zwei vertauschte Ziffern nicht in jedem Fall erkannt.
+
+.Abbildung 6.4: Aufbau der 13-stelligen Europäischen Artikelnummer (EAN-13)
+image::L4-abb-6-4-ean.png[width=210]
+
+Für die EAN 4005808829804 (Länderkennung Deutschland, Unternehmensnummer Beiersdorf AG) ergibt die Prüfsumme 4+0+0+5+8+0+8+4+2+7+8+0+4 = 50 ≡ 0 (mod 10); die Ziffern an ungeraden Positionen gehen dabei mit 3 multipliziert und modulo 10 reduziert ein.
+
+.Abbildung 6.5: An der Decodierung eines EAN-13-Barcodes sind drei Codetabellen beteiligt.
+image::L4-abb-6-5-ean-barcode.png[width=620]
+
+Der EAN-13-Barcode besteht aus zwei Hälften, die durch eine etwas nach unten verlängerte Markierung getrennt sind; dieselbe Markierung steht an den Rändern. Jede Hälfte enthält 42 Strichlinien, je 7 codieren eine Ziffer. Links und rechts werden andere Strichkombinationen verwendet (Tabellen 1 und 2). In der linken Hälfte gibt es für jede Ziffer zwei Codierungen; welche verwendet wird, liefert je Ziffer ein Zusatzbit. Die sechs Zusatzbits bilden eine Binärzahl, die über Tabelle 3 die führende Ziffer der EAN codiert. Deshalb steht diese nicht unter dem Barcode, sondern links davon.
+
+[discrete]
+===== Internationale Standard-Buchnummer (ISBN)
+
+Bis Ende 2006 war die ISBN ein zehnstelliger Prüfziffercode stem:[v_0 v_1 \ldots v_9] mit
+
+[stem]
+++++
+10v_0 + 9v_1 + 8v_2 + 7v_3 + 6v_4 + 5v_5 + 4v_6 + 3v_7 + 2v_8 + 1v_9 \equiv 0 \pmod{11} \qquad (6.7)
+++++
+
+Der Modul 11 ist eine Primzahl, also ist stem:[\mathbb{Z}_{11}^* = \mathbb{Z}_{11} \setminus \{0\} = \{1, \ldots, 10\}]. Alle Gewichte liegen in stem:[\mathbb{Z}_{11}^*] (Satz 6.1: jeder Einzelfehler wird erkannt), und auch die Differenz zweier verschiedener Gewichte (Satz 6.2: jede Vertauschung zweier Ziffern wird erkannt, egal an welchen Positionen). Die Prüfstelle kann den Wert 10 annehmen; er wird durch den Buchstaben X dargestellt.
+
+Am 1. Januar 2007 wurde die ISBN-10 durch die *ISBN-13* abgelöst. Eine ISBN-13 ist eine spezielle EAN mit dem Präfix 978 oder 979-1 bis 979-9. Zum Übersetzen einer ISBN-10 wird 978 vorangestellt und die Prüfziffer neu berechnet; die ersten 9 Stellen der ISBN-10 stehen daher im Klartext in der ISBN-13. Die Integration in die EAN vereinfacht die Logistik, verschlechtert aber die Fehlererkennung: Vertauschungen werden nicht mehr immer erkannt. Codierungstheoretisch ist das alte Format dem neuen überlegen.
+
+[discrete]
+===== Pharmazentralnummer (PZN)
+
+Die *Pharmazentralnummer* (PZN) ist ein 7-stelliger Prüfziffercode stem:[v_0 v_1 \ldots v_6] mit
+
+[stem]
+++++
+2v_0 + 3v_1 + 4v_2 + 5v_3 + 6v_4 + 7v_5 \equiv v_6 \pmod{11} \qquad (6.8)
+++++
+
+Addiert man auf beiden Seiten stem:[10 v_6] (in der Modulo-11-Rechnung dasselbe wie stem:[v_6] subtrahieren), erhält man die Form aus Definition 6.1:
+
+[stem]
+++++
+2v_0 + 3v_1 + 4v_2 + 5v_3 + 6v_4 + 7v_5 + 10v_6 \equiv 0 \pmod{11}
+++++
+
+Die Prüfziffer 10 wird vermieden, indem solche Nummern nicht vergeben werden; gültig ist eine PZN nur mit stem:[0 \le v_6 \le 9]. Alle Gewichte und alle Gewichtsdifferenzen liegen in stem:[\mathbb{Z}_{11}^*]: Einzelfehler und Vertauschungen werden sicher erkannt.
+
+[discrete]
+===== Luhn-Codes
+
+Der von Hans Peter Luhn vorgeschlagene Code sichert u. a. Kreditkartennummern. Er verwendet den Modul 10 und abwechselnd die Gewichte 2 und 1 und ähnelt dem Prüfziffercode
+
+[stem]
+++++
+\sum_{i \text{ gerade}} 2v_i + \sum_{i \text{ ungerade}} v_i \equiv 0 \pmod{10} \qquad (6.9)
+++++
+
+Unterschied: Entsteht durch Multiplikation mit 2 eine Zahl stem:[\ge 10], geht sie mit ihrer Quersumme ein. In die Formel integriert, wird das Gewicht stem:[2v_i] für stem:[v_i \ge 5] um 9 reduziert:
+
+[stem]
+++++
+\sum_{\substack{i \text{ gerade} \\ v_i \ge 5}} (2v_i - 9) + \sum_{\substack{i \text{ gerade} \\ v_i < 5}} 2v_i + \sum_{i \text{ ungerade}} v_i \equiv 0 \pmod{10} \qquad (6.10)
+++++
+
+Wegen der Quersummenregel sind die Sätze 6.1 und 6.2 nicht direkt anwendbar. Der Luhn-Code erkennt trotzdem alle Einzelfehler, aber nicht jede Vertauschung benachbarter Ziffern: Beginnt die Ziffernfolge mit `09`, gehen diese mit stem:[2 \cdot 0 + 9 = 9] ein, vertauscht mit stem:[2 \cdot 9 - 9 + 0 = 9] – dasselbe Ergebnis.
+
+.Abbildung 6.8: Der Luhn-Algorithmus wird unter anderem für die Verifikation von Kreditkartennummern eingesetzt.
+image::L4-abb-6-8-luhn.png[width=620]
+
+Die Nummer 8330 2301 7602 4765 besteht den Luhn-Test (Summe 60 ≡ 0), die Fälschung 8660 0101 2242 3710 nicht (Summe 49 ≢ 0).
+
+[discrete]
+===== Seriennummer des deutschen Personalausweises
+
+Die neunstellige alphanumerische Seriennummer darf neben den Ziffern 0 bis 9 Buchstaben aus stem:[\{\mathsf{C,F,G,H,J,K,L,M,N,P,R,T,V,W,X,Y,Z}\}] enthalten (auf Vokale und auf B, D, Q, S wurde wegen der OCR-Lesbarkeit verzichtet). Auf der Rückseite wird sie um eine Prüfziffer stem:[v_9] ergänzt:
+
+[stem]
+++++
+7v_0 + 3v_1 + 1v_2 + 7v_3 + 3v_4 + 1v_5 + 7v_6 + 3v_7 + 1v_8 \equiv v_9 \pmod{10}
+++++
+
+Ein Buchstabe geht über die Zuordnung A ↦ 10, B ↦ 11, C ↦ 12, … (fortlaufend, F ↦ 15, …, L ↦ 21) in die Summe ein. Der Code dient wie bei der Kreditkartennummer nur der Erkennung von Eingabefehlern, nicht der Fälschungssicherheit.
+
+.Abbildung 6.9: Die Seriennummer eines deutschen Personalausweises ist ein alphanumerischer Prüfziffercode.
+image::L4-abb-6-9-personalausweis.png[width=560]
+
+Die Gewichte 7, 3 und 1 liegen in stem:[\mathbb{Z}_{10}^*]: Einzelfehler werden sicher erkannt (Satz 6.1). Die Differenz von 7 und 3 ist 4 und kein Element von stem:[\mathbb{Z}_{10}^*]: Nicht alle Vertauschungen werden erkannt (Satz 6.2).
+
+=== 6.3 Fehlererkennung und -korrektur
+
+[.definition]
+.Definition 6.2
+====
+* Ein Code heißt _r-fehlererkennend_, wenn der Empfänger jedes Codewort, in dem bis zu stem:[r] Symbole verfälscht wurden, als fehlerhaft identifizieren kann.
+* Ein Code heißt _r-fehlerkorrigierend_, wenn der Empfänger jedes Codewort, in dem bis zu stem:[r] Symbole verfälscht wurden, wiederherstellen kann.
+====
+
+Der gerade *Paritätscode* der Länge stem:[n] umfasst genau die Bitvektoren aus stem:[\{0,1\}^n], in denen die Anzahl der Einsen gerade ist.
+
+[.definition]
+.Definition 6.3 (Hamming-Gewicht)
+====
+Das Hamming-Gewicht stem:[\omega(\boldsymbol{v})] gibt an, wie viele Symbole in stem:[\boldsymbol{v}] von 0 verschieden sind.
+====
+
+Die Definition setzt voraus, dass das Codealphabet ein Nullsymbol enthält; das ist keine große Einschränkung, da fast ausschließlich Codes über einem Körper betrachtet werden.
+
+Der Paritätscode umfasst genau die Bitvektoren mit geradem Hamming-Gewicht. Er ist 1-fehlererkennend: Ein einzelnes verändertes Bit macht das Gewicht ungerade. Allgemein erkennt er einen Fehler genau dann, wenn eine ungerade Anzahl von Bits verfälscht wurde. Er ist nicht 3-fehlererkennend, denn dafür müsste er auch 2-fehlererkennend sein; bei einer geraden Anzahl verfälschter Bits bleibt die Anzahl der Einsen gerade.
+
+==== 6.3.1 Hamming-Distanz
+
+Im *Hamming-Würfel* werden die Codewörter eines Binärcodes der Länge stem:[n] auf die Ecken eines stem:[n]-dimensionalen Würfels gelegt; jede Achse repräsentiert eine Bitposition. Mit einer Kante verbundene Codewörter unterscheiden sich in genau einer Bitstelle.
+
+.Abbildung 6.10: Allgemeine Form eines Hamming-Würfels der Dimension 3. Jede Ecke entspricht einem möglichen Codewort aus der Menge stem:[\{0,1\}^3].
+image::L4-abb-6-10-wuerfel-3.png[width=210]
+
+.Abbildung 6.11: Allgemeine Form eines Hamming-Würfels der Dimension 4. Jede Ecke entspricht einem möglichen Codewort aus der Menge stem:[\{0,1\}^4].
+image::L4-abb-6-11-wuerfel-4.png[width=210]
+
+[.definition]
+.Definition 6.4 (Hamming-Distanz)
+====
+Es sei stem:[C] ein Code fester Länge und stem:[\boldsymbol{v}_1], stem:[\boldsymbol{v}_2] zwei Codewörter aus stem:[C]. Die _Hamming-Distanz_ stem:[\Delta(\boldsymbol{v}_1, \boldsymbol{v}_2)] ist die Anzahl der Positionen, an denen die Symbole in stem:[\boldsymbol{v}_1] und stem:[\boldsymbol{v}_2] unterschiedlich sind.
+====
+
+Beispiele: stem:[\Delta(011, 011) = 0], stem:[\Delta(011, 001) = 1], stem:[\Delta(101, 000) = 2], stem:[\Delta(000, 111) = 3]. Andere Bezeichnungen: *Hamming-Abstand*, kurz *Distanz* oder *Abstand*. Das Hamming-Gewicht ist die Distanz zum Nullwort:
+
+[stem]
+++++
+\omega(\boldsymbol{v}) = \Delta(\boldsymbol{v}, \boldsymbol{0}) = \Delta(\boldsymbol{0}, \boldsymbol{v})
+++++
+
+Im Hamming-Würfel ist stem:[\Delta(\boldsymbol{v}_1, \boldsymbol{v}_2)] die Anzahl der Kanten, die mindestens durchlaufen werden müssen, um von stem:[\boldsymbol{v}_1] zu stem:[\boldsymbol{v}_2] zu gelangen. Ab Länge 5 wird die Würfeldarstellung unübersichtlich.
+
+.Abbildung 6.12: Würfeldarstellung der geraden Paritätscodes der Längen 3 und 4. Die Code-Distanz ist in beiden Fällen gleich 2.
+image::L4-abb-6-12-paritaetscode-wuerfel.png[width=210]
+
+.Abbildung 6.13: Würfeldarstellung des Wiederholungscodes der Länge 3
+image::L4-abb-6-13-wiederholungscode-wuerfel.png[width=210]
+
+* *Paritätscode:* Keine zwei Codewörter liegen benachbart. Ein einzelnes verfälschtes Bit führt auf eine Ecke, die kein Codewort ist – der Fehler wird erkannt. Fehlerkorrigierend ist er nicht: `111` kann durch ein einzelnes verfälschtes Bit aus `011`, `101` oder `110` entstanden sein.
+* *Wiederholungscode* stem:[C = \{000, 111\}]: Die beiden Codewörter belegen gegenüberliegende Ecken. Er ist 1-fehlerkorrigierend: Der Empfänger bildet `100`, `010`, `001` auf `000` und `011`, `101`, `110` auf `111` ab.
+
+In fehlererkennenden und fehlerkorrigierenden Codes sind die Codewörter so verteilt, dass der minimale Abstand zweier Codewörter maximal ist.
+
+==== 6.3.2 Code-Distanz
+
+[.definition]
+.Definition 6.5 (Code-Distanz)
+====
+Für einen Code stem:[C] fester Länge ist die Code-Distanz stem:[\Delta C] die minimale Distanz zwischen zwei Codewörtern:
+
+[stem]
+++++
+\Delta C := \min \{\Delta(\boldsymbol{v}_1, \boldsymbol{v}_2) \mid \boldsymbol{v}_1, \boldsymbol{v}_2 \in C, \boldsymbol{v}_1 \ne \boldsymbol{v}_2\}
+++++
+====
+
+Die Code-Distanz des Paritätscodes ist 2, die des Wiederholungscodes der Länge 3 ist 3.
+
+[.definition]
+.Definition 6.6 (Hamming-Kugel)
+====
+Es seien stem:[C \subseteq \Pi^n] ein Code fester Länge, stem:[\boldsymbol{v} \in C] und stem:[r \in \mathbb{N}]. Die Menge
+
+[stem]
+++++
+\mathrm{K}_r(\boldsymbol{v}) := \{\boldsymbol{w} \in C \mid \Delta(\boldsymbol{v}, \boldsymbol{w}) \le r\}
+++++
+
+bezeichnen wir als die _Hamming-Kugel_ von stem:[\boldsymbol{v}] mit dem Radius stem:[r].
+====
+
+stem:[\mathrm{K}_r(\boldsymbol{v})] enthält genau die Codewörter, die sich von stem:[\boldsymbol{v}] an höchstens stem:[r] Positionen unterscheiden.
+
+[.beispiel]
+.Beispiel: Hamming-Kugeln um stem:[001] in stem:[\Pi^3] mit stem:[\Pi = \{0,1\}] (Abb. 6.14)
+====
+[cols="1,4"]
+|===
+|stem:[\mathrm{K}_0(001)] |stem:[\{001\}]
+|stem:[\mathrm{K}_1(001)] |stem:[\{001, 000, 011, 101\}]
+|stem:[\mathrm{K}_2(001)] |stem:[\{001, 000, 011, 101, 010, 100, 111\}]
+|stem:[\mathrm{K}_3(001)] |stem:[\{001, 000, 011, 101, 010, 100, 111, 110\}]
+|stem:[\mathrm{K}_k(001)] |stem:[= \mathrm{K}_3(001)] für stem:[k > 3]
+|===
+====
+
+.Abbildung 6.15: Ist stem:[n] die Länge der Codewörter, so können wir uns die Menge stem:[\mathrm{K}_r(\boldsymbol{v})] als eine Kugel mit dem Zentrum stem:[\boldsymbol{v}] vorstellen, die sich mit dem Radius stem:[r] im stem:[n]-dimensionalen Raum ausbreitet.
+image::L4-abb-6-15-hamming-kugeln.png[width=560]
+
+Jeder Punkt steht für eine Bitsequenz, eine Kante bedeutet, dass sich die verbundenen Sequenzen an genau einer Position unterscheiden.
+
+.Abbildung 6.16: Die Code-Distanz, d. h. die minimale Distanz zweier Codewörter, bestimmt, wie viele verfälschte Bits ein Code erkennen oder korrigieren kann.
+image::L4-abb-6-16-kugeln-distanz.png[width=560]
+
+* *Erkennen:* Man bildet um jedes Codewort eine Kugel mit Radius stem:[r]. Der Code ist genau dann stem:[r]-fehlererkennend, wenn kein Codewort auf dem Rand oder innerhalb einer anderen Kugel liegt, d. h. wenn die Code-Distanz stem:[r] übersteigt. Dann führt eine Veränderung an bis zu stem:[r] Positionen stets zu einer Symbolsequenz, die kein Codewort ist.
+* *Korrigieren:* Ist die Code-Distanz größer als stem:[2r], so berühren und schneiden sich die Kugeln nicht; jede Symbolsequenz, die sich an höchstens stem:[r] Positionen von einem Codewort unterscheidet, lässt sich eindeutig einer Kugel zuordnen. Berühren oder schneiden sich zwei Kugeln, kommen für Sequenzen aus der Schnittmenge mehrere Codewörter als Ursprung in Frage.
+
+[.definition]
+.Satz 6.3
+====
+Für einen Code stem:[C] fester Länge gilt:
+
+[stem]
+++++
+\begin{aligned}
+C \text{ ist } r\text{-fehlererkennend} &\;\Leftrightarrow\; \Delta C > r \\
+C \text{ ist } r\text{-fehlerkorrigierend} &\;\Leftrightarrow\; \Delta C > 2r
+\end{aligned}
+++++
+====
+
+.Abbildung 6.17: Die Code-Distanz bestimmt, wie viele Fehler ein Code erkennen bzw. korrigieren kann.
+image::L4-abb-6-17-code-distanz.png[width=210]
+
+[cols="1,1,1,1,1,1,1",options="header"]
+|===
+|stem:[\Delta C] |2 |3 |4 |5 |6 |7
+|fehlererkennend |1 |2 |3 |4 |5 |6
+|fehlerkorrigierend |0 |1 |1 |2 |2 |3
+|===
+
+Ist die Code-Distanz ungerade, so wirkt sich ihre Erhöhung um eins nicht auf die Fähigkeit aus, Fehler zu korrigieren, aber auf die Fähigkeit, Fehler zu erkennen: Diese steigt ebenfalls um eins.
+
+[discrete]
+===== Erhöhung der Code-Distanz
+
+Eine ungerade Code-Distanz lässt sich um eins erhöhen, indem man jedes Codewort um ein Paritätsbit ergänzt, sodass die Anzahl der Einsen in allen neuen Codewörtern gerade (oder in allen ungerade) wird. Begründung: Durch das Anfügen von Bits kann die Code-Distanz nicht sinken. Sie kann aber auch nicht gleich bleiben: Wegen des Paritätsbits unterscheiden sich zwei Codewörter immer an einer geraden Anzahl von Einsen, die Code-Distanz ist also gerade; vorher war sie ungerade.
+
+[.definition]
+.Satz 6.4
+====
+Ist stem:[C] ein Code mit einer ungeraden Code-Distanz und stem:[C'] der um ein Paritätsbit _erweiterte Code_, so gilt die Beziehung
+
+[stem]
+++++
+\Delta C' = \Delta C + 1
+++++
+====
+
+Ob ein gerades oder ungerades Paritätsbit ergänzt wird, spielt keine Rolle. Die Voraussetzung „ungerade“ ist dagegen unverzichtbar:
+
+[.beispiel]
+.Beispiel: zweimaliges Anfügen eines Paritätsbits (Abb. 6.18)
+====
+* stem:[C = \{000000, 000111, 111000, 111111\}] mit stem:[\Delta C = 3]
+* stem:[C' = \{000000\underline{0}, 000111\underline{1}, 111000\underline{1}, 111111\underline{0}\}] mit stem:[\Delta C' = 4]
+* stem:[C'' = \{000000\underline{00}, 000111\underline{10}, 111000\underline{10}, 111111\underline{00}\}] mit stem:[\Delta C'' = 4]
+
+Das zweite Paritätsbit ist für alle Codewörter gleich und wirkt sich nicht auf die Code-Distanz aus.
+====
+
+=== 6.4 Lineare Kanalcodes
+
+Nach Definition 3.4 ist ein *stem:[\lbrack n,k\rbrack]-Code* ein Code, dessen Codewörter einen stem:[k]-dimensionalen Untervektorraum von stem:[\mathbb{F}^n] bilden. Ein *stem:[\lbrack n,k,d\rbrack]-Code* hat zusätzlich die Code-Distanz stem:[d], die nach Satz 6.3 direkt die Kanalcodierungseigenschaften festlegt. Eine *stem:[\lbrack n,k,d\rbrack]-Codierung* ist eine lineare Codierung, die jeweils stem:[k] Quellensymbole so auf ein Codewort der Länge stem:[n] abbildet, dass zwei beliebige Codewörter einen Mindestabstand von stem:[d] haben.
+
+.Abbildung 6.19: Notation für lineare Codes und Codierungen
+image::L4-abb-6-19-notation.png[width=210]
+
+Bei systematischen Binärcodierungen (die Nachricht steht im Klartext im Codewort) gibt stem:[n - k] an, wie viele *Prüfbits* bei der Codierung hinzugefügt werden.
+
+==== 6.4.1 Syndromdecodierung
+
+Es sei stem:[c] eine lineare Codierung, die Nachrichten auf Codewörter der Länge stem:[n] abbildet; die Codewörter bilden einen Untervektorraum von stem:[\mathbb{F}^n]. Im Folgenden ist stem:[\mathbb{F} = \mathbb{Z}_2 = \{0,1\}], stem:[\boldsymbol{v}] das gesendete Codewort und stem:[\boldsymbol{w}] die empfangene Bitsequenz. Ein Übertragungsfehler lässt sich modellieren als
+
+[stem]
+++++
+\boldsymbol{w} = \boldsymbol{v} + \boldsymbol{e} \qquad (6.11)
+++++
+
+Der *Fehlervektor* stem:[\boldsymbol{e}] enthält genau dort eine 1, wo das Bit verfälscht wurde; die Anzahl der verfälschten Bits ist stem:[\omega(\boldsymbol{e})]. Weil die Addition von stem:[\boldsymbol{e}] auf stem:[\boldsymbol{w}] die gesendete Nachricht rekonstruiert, heißt stem:[\boldsymbol{e}] auch *Korrekturvektor*. Der Empfänger kennt zunächst weder stem:[\boldsymbol{v}] noch stem:[\boldsymbol{e}].
+
+Ein Kanaldecoder bestimmt die Lösungsmenge von (6.11) und wählt das wahrscheinlichste Fehlerszenario. Ein *Maximum-Likelihood-Decoder* sieht das Szenario mit der geringsten Anzahl gekippter Bits als das wahrscheinlichste an, wählt also den Fehlervektor stem:[\boldsymbol{e}] mit dem geringsten Hamming-Gewicht.
+
+Naheliegende Umsetzung: eine Tabelle mit allen empfangbaren Bitsequenzen und zu jeder dem Fehlervektor mit kleinstem Hamming-Gewicht. Tabelle 6.1 zeigt sie für den zyklischen [7,4]-Hamming-Code (mittlere Spalte von Abb. 3.30) mit 128 Zeilen und den Spalten stem:[\boldsymbol{w}], stem:[\boldsymbol{e}] und stem:[\boldsymbol{w} \cdot H^T]. Ist stem:[\boldsymbol{e} = \boldsymbol{0}], wurde fehlerfrei übertragen, sonst wird stem:[\boldsymbol{w} + \boldsymbol{e}] gebildet. Konzeptionell einsichtig, aber wegen der großen Tabelle umständlich.
+
+[NOTE]
+====
+Die Tabellen 6.1 und 6.2 (je 128 Zeilen) sind nicht nachgebaut. Tabelle 6.2 enthält dieselben Zeilen wie 6.1, nach Syndrom gruppiert; ihr Ergebnis ist die reduzierte Tabelle 6.3 unten.
+====
+
+Vereinfachung über die *Kontrollmatrix* (Abschnitt 2.5.2): Zu jedem Untervektorraum stem:[V] existiert ein Orthogonalraum, dessen Generatormatrix stem:[H] die Eigenschaft hat
+
+[stem]
+++++
+\boldsymbol{w} \in V \;\Leftrightarrow\; H \cdot \boldsymbol{w}^T = \begin{pmatrix} 0 \\ \vdots \\ 0 \end{pmatrix} \qquad (6.12)
+++++
+
+oder gleichwertig mit transponiertem stem:[H]:
+
+[stem]
+++++
+\boldsymbol{w} \in V \;\Leftrightarrow\; \boldsymbol{w} \cdot H^T = (0 \ldots 0) \qquad (6.13)
+++++
+
+Berechnung der Kontrollmatrix: Generatormatrix in die reduzierte Form bringen, die rechts stehenden Spalten als Zeilenvektoren aufschreiben, das Ergebnis rechts um die Einheitsmatrix ergänzen.
+
+[.beispiel]
+.Beispiel: Kontrollmatrix des zyklischen [7,4]-Hamming-Codes (Abb. 6.20)
+====
+[stem]
+++++
+\left(\begin{array}{cccc|ccc}
+1&0&0&0&1&1&0\\
+0&1&0&0&0&1&1\\
+0&0&1&0&1&1&1\\
+0&0&0&1&1&0&1
+\end{array}\right)
+\;\xrightarrow{\text{rechte Spalten als Zeilen}}\;
+\begin{pmatrix}
+1&0&1&1\\
+1&1&1&0\\
+0&1&1&1
+\end{pmatrix}
+\;\xrightarrow{\text{Einheitsmatrix ergänzen}}\;
+H = \begin{pmatrix}
+1&0&1&1&1&0&0\\
+1&1&1&0&0&1&0\\
+0&1&1&1&0&0&1
+\end{pmatrix}
+++++
+====
+
+[.definition]
+.Definition 6.7 (Syndrom)
+====
+Es sei stem:[H] die Kontrollmatrix eines linearen Codes. Der Vektor stem:[\boldsymbol{w} \cdot H^T] heißt _Syndrom_ von stem:[\boldsymbol{w}].
+====
+
+In der Literatur wird das Syndrom häufig als stem:[H \cdot \boldsymbol{w}^T] (Spaltenvektor) angegeben; die Elemente sind dieselben, das Buch wählt die Zeilenschreibweise, weil sie in Tabellen übersichtlicher ist.
+
+Die Syndrombildung führt zu einer Dimensionsreduktion: Beim zyklischen [7,4]-Hamming-Code wird jeder der 128 Vektoren stem:[\boldsymbol{w}] auf eines von 8 Syndromen (000), (001), …, (111) abgebildet. Nach (6.13) ist stem:[\boldsymbol{w}] genau dann korrekt übertragen, wenn sein Syndrom der Nullvektor ist.
+
+*Gleiche Syndrome, gleiche Fehlervektoren.* Es seien stem:[\boldsymbol{w}_1] und stem:[\boldsymbol{w}_2] Vektoren mit gleichem Syndrom und stem:[\boldsymbol{e}] der Fehlervektor von stem:[\boldsymbol{w}_1]:
+
+[stem]
+++++
+\boldsymbol{w}_1 \cdot H^T = \boldsymbol{w}_2 \cdot H^T \quad (6.14) \qquad\qquad (\boldsymbol{w}_1 + \boldsymbol{e}) \cdot H^T = \boldsymbol{0} \quad (6.15)
+++++
+
+Dann korrigiert stem:[\boldsymbol{e}] auch stem:[\boldsymbol{w}_2]:
+
+[stem]
+++++
+(\boldsymbol{w}_2 + \boldsymbol{e}) \cdot H^T
+= \boldsymbol{w}_2 \cdot H^T + \boldsymbol{e} \cdot H^T
+\overset{(6.14)}{=} \boldsymbol{w}_1 \cdot H^T + \boldsymbol{e} \cdot H^T
+= (\boldsymbol{w}_1 + \boldsymbol{e}) \cdot H^T
+\overset{(6.15)}{=} \boldsymbol{0}
+++++
+
+Es reicht also, das Syndrom zu kennen, um den richtigen Fehlervektor abzuleiten. Statt 128 Einträgen genügt einer je Syndrom:
+
+.Tabelle 6.3: Reduzierte Fehlerkorrekturtabelle (Syndromtabelle) für den zyklischen [7,4]-Hamming-Code
+[cols="1,2",options="header",width=40%]
+|===
+|stem:[\boldsymbol{w} \cdot H^T] |stem:[\boldsymbol{e}]
+|`000` |`0000000`
+|`001` |`0000001`
+|`010` |`0000010`
+|`011` |`0100000`
+|`100` |`0000100`
+|`101` |`0001000`
+|`110` |`1000000`
+|`111` |`0010000`
+|===
+
+Die *Syndromdecodierung* läuft damit in drei Schritten: Syndrom stem:[\boldsymbol{w} \cdot H^T] berechnen, Fehlervektor stem:[\boldsymbol{e}] in der Syndromtabelle nachschlagen, stem:[\boldsymbol{w} + \boldsymbol{e}] bilden. Gegenüber der großen Tabelle kostet sie den Zusatzaufwand der Syndromberechnung.
+
+.Abbildung 6.21: Syndromdecodierung am Beispiel des Codeworts 0100011 und einem Fehler an der vierten Bitposition
+image::L4-abb-6-21-syndromdecodierung.png[width=210]
+
+Gesendet wird stem:[\boldsymbol{v} = 0100011], empfangen stem:[\boldsymbol{w} = 0101011]; das Syndrom ist `101`, die Tabelle liefert stem:[\boldsymbol{e} = 0001000], und stem:[\boldsymbol{w} + \boldsymbol{e} = 0100011].
+
+*Hardware.* In stem:[\mathbb{Z}_2] lässt sich die Matrixmultiplikation mit XOR-Gattern ausführen. Für stem:[\boldsymbol{w} = (w_0, \ldots, w_6)] ist
+
+[stem]
+++++
+\boldsymbol{w} \cdot H^T
+= \boldsymbol{w} \cdot \begin{pmatrix}
+1&1&0\\ 0&1&1\\ 1&1&1\\ 1&0&1\\ 1&0&0\\ 0&1&0\\ 0&0&1
+\end{pmatrix}
+= (w_0 \oplus w_2 \oplus w_3 \oplus w_4,\; w_0 \oplus w_1 \oplus w_2 \oplus w_5,\; w_1 \oplus w_2 \oplus w_3 \oplus w_6)
+++++
+
+.Abbildung 6.22: Syndromdecoder für den zyklischen [7,4]-Hamming-Code
+image::L4-abb-6-22-syndromdecoder.png[width=400]
+
+Die drei vertikal angeordneten XOR-Gatter berechnen das Syndrom; es dient als Index in die Korrekturtabelle, aus der der Fehlervektor stem:[\boldsymbol{e}] gelesen wird. Die horizontal angeordneten XOR-Gatter verknüpfen stem:[\boldsymbol{w}] mit stem:[\boldsymbol{e}] und stellen so das gesendete Codewort wieder her.
+
+[discrete]
+===== Syndrom als Fehlerposition
+
+Der Hamming-Code von S. 192 ist durch die Generatormatrix (6.16) definiert; eine Kontrollmatrix ist (6.17):
+
+[stem]
+++++
+G = \begin{pmatrix}
+1&1&1&0&0&0&0\\
+1&0&0&1&1&0&0\\
+0&1&0&1&0&1&0\\
+1&1&0&1&0&0&1
+\end{pmatrix} \quad (6.16)
+\qquad\qquad
+\begin{pmatrix}
+0&1&1&1&1&0&0\\
+1&0&1&1&0&1&0\\
+1&1&0&1&0&0&1
+\end{pmatrix} \quad (6.17)
+++++
+
+Durch Zeilenumformungen (Abb. 6.23: Zeilen 2 und 3 auf Zeile 1 addieren, Zeile 3 auf Zeile 2 addieren, dann Zeilen 1 und 2 auf Zeile 3 addieren) entsteht
+
+[stem]
+++++
+H = \begin{pmatrix}
+0&0&0&1&1&1&1\\
+0&1&1&0&0&1&1\\
+1&0&1&0&1&0&1
+\end{pmatrix} \qquad (6.18)
+++++
+
+Mit dieser Kontrollmatrix ist das Bitmuster des Syndroms die Binärdarstellung der Fehlerposition: Syndrom `001` gehört zu stem:[\boldsymbol{e} = 1000000], `010` zu `0100000`, …, `111` zu `0000001`. Statt einer Syndromtabelle genügt dann ein Demultiplexer.
+
+.Abbildung 6.24: Die abgebildete Kontrollmatrix zeichnet sich durch die besondere Eigenschaft aus, dass wir das Syndrom direkt als die Position des fehlerhaften Bits interpretieren können. Ein einfacher Demultiplexer reicht deshalb aus, um das Korrekturbit an die richtige Stelle zu schieben.
+image::L4-abb-6-24-demultiplexer.png[width=620]
+
+Der Demultiplexer hat acht Datenausgänge, einen Dateneingang (fest mit 1 beschaltet) und drei Steuerleitungen, an denen das Syndrom anliegt; 000 aktiviert den ersten Ausgang, 001 den zweiten usw. Er erzeugt so an seinen Ausgängen den Fehlervektor stem:[\boldsymbol{e}]. Der oberste Ausgang (Syndrom 000, fehlerfreie Übertragung) ist nicht verdrahtet; dann werden alle XOR-Gatter mit 0 beschaltet. Diese Eigenschaft ist der Grund, warum unter den vielen Möglichkeiten, einen Hamming-Code zu definieren, zumeist diese gewählt wird.
+
+==== 6.4.2 Hamming-Codes
+
+Für die Kontrollmatrix (6.18) ist das Syndrom eines Vektors mit einem einzigen verfälschten Bit identisch mit der Position des defekten Bits. Aus stem:[H \cdot \boldsymbol{v}^T = \boldsymbol{0}] folgt
+
+[stem]
+++++
+\begin{pmatrix}
+v_3 \oplus v_4 \oplus v_5 \oplus v_6\\
+v_1 \oplus v_2 \oplus v_5 \oplus v_6\\
+v_0 \oplus v_2 \oplus v_4 \oplus v_6
+\end{pmatrix}
+= \begin{pmatrix} 0\\0\\0 \end{pmatrix}
+++++
+
+also
+
+[stem]
+++++
+\begin{aligned}
+v_3 \oplus v_4 \oplus v_5 \oplus v_6 &= 0 && (6.19)\\
+v_1 \oplus v_2 \oplus v_5 \oplus v_6 &= 0 && (6.20)\\
+v_0 \oplus v_2 \oplus v_4 \oplus v_6 &= 0 && (6.21)
+\end{aligned}
+\qquad\Longrightarrow\qquad
+\begin{aligned}
+v_3 &= v_4 \oplus v_5 \oplus v_6 && (6.22)\\
+v_1 &= v_2 \oplus v_5 \oplus v_6 && (6.23)\\
+v_0 &= v_2 \oplus v_4 \oplus v_6 && (6.24)
+\end{aligned}
+++++
+
+Daraus folgt eine Codierungsvorschrift für Nachrichten der Länge 4: Die Bits stem:[v_2, v_4, v_5, v_6] sind die Nachrichtenbits stem:[u_0, u_1, u_2, u_3], die Bits stem:[v_0, v_1, v_3] die Prüfbits. Die Prüfbits werden berechnet und an den Zweierpotenzstellen (Positionen 1, 2, 4) zwischen den Nachrichtenbits eingefügt.
+
+.Abbildung 6.26: Aufbau eines Hamming-Codeworts der Länge 7. An den Positionen, die einer Zweierpotenz entsprechen, befinden sich die Prüfbits. Die Datenbits liegen dazwischen.
+image::L4-abb-6-26-hamming-codewort.png[width=200]
+
+[discrete]
+===== Hamming-Tabelle
+
+Die Berechnung lässt sich in einer *Hamming-Tabelle* ausführen: In der ersten Spalte stehen die Nachrichtenbits untereinander, links daneben die Positionen, an denen sie im Codewort stehen (1, 2, 4, … kommen nicht vor). In den Prüfbitspalten (in umgekehrter Reihenfolge: links die höchste Zweierpotenz) sind genau die Felder markiert, an denen die Binärdarstellung der Position eine 1 hat. Man trägt die Nachrichtenbits zeilenweise in die markierten Felder ein und bildet je Spalte ein Paritätsbit; diese Bits sind die Prüfbits.
+
+.Abbildung 6.27: Allgemeine Form einer Hamming-Tabelle
+[cols="1,1,1,1,1",options="header",width=50%]
+|===
+| |stem:[u] |stem:[2^2] |stem:[2^1] |stem:[2^0]
+|3 |stem:[v_2] | |stem:[v_2] |stem:[v_2]
+|5 |stem:[v_4] |stem:[v_4] | |stem:[v_4]
+|6 |stem:[v_5] |stem:[v_5] |stem:[v_5] |
+|7 |stem:[v_6] |stem:[v_6] |stem:[v_6] |stem:[v_6]
+2+| |stem:[\oplus] stem:[= v_3] |stem:[\oplus] stem:[= v_1] |stem:[\oplus] stem:[= v_0]
+|===
+
+[.beispiel]
+.Beispiel: Hamming-Codierung der Nachricht 1001 (Abb. 6.28)
+====
+[cols="1,1,1,1,1",options="header",width=50%]
+|===
+| |stem:[u] |stem:[2^2] |stem:[2^1] |stem:[2^0]
+|3 |1 | |1 |1
+|5 |0 |0 | |0
+|6 |0 |0 |0 |
+|7 |1 |1 |1 |1
+2+|stem:[\oplus] |1 |0 |0
+|===
+
+Die Prüfbits 1, 0, 0 werden in umgekehrter Reihenfolge an die Zweierpotenzstellen geschrieben (stem:[v_0 = 0], stem:[v_1 = 0], stem:[v_3 = 1]): stem:[c(\boldsymbol{u}) = 0011001].
+====
+
+*Prüfen und korrigieren.* Der Empfänger baut aus den empfangenen Datenbits dieselbe Tabelle auf, berechnet daraus die Prüfbits und verknüpft sie per XOR mit den empfangenen Prüfbits. Ist das Ergebnis 0, war die Übertragung fehlerfrei; sonst ist das Bitmuster, als Dezimalzahl gelesen, die Position des defekten Bits.
+
+Warum das funktioniert: In den Prüfbitspalten stehen genau dort Einträge, wo die Binärdarstellung der zugeordneten Position eine 1 hat. Das Nachrichtenbit an Position 5 = `101` steht in den Spalten stem:[2^2] und stem:[2^0]. Kippt es, ändern sich genau diese beiden berechneten Prüfbits, und die XOR-Verknüpfung ergibt `101`. Wird ein Prüfbit verfälscht, entsteht ein Bitmuster mit genau einer 1 – die Binärdarstellung einer Zweierpotenz, also genau der Position des Prüfbits.
+
+.Abbildung 6.29: Korrektur einer Hamming-codierten Nachricht. Zunächst wird die gleiche Tabelle erstellt, die auch der Sender aufgebaut hat. Danach lässt sich die Fehlerposition berechnen, indem die berechneten und die empfangenen Prüfbits XOR-verknüpft werden.
+image::L4-abb-6-29-hamming-korrektur.png[width=100%]
+
+Gesendet wurde jeweils `0011001`. Beispiel 1: empfangen `0011101`, Fehler an Position 5. Beispiel 2: `0011000`, Fehler an Position 7. Beispiel 3: `0010001`, ein verfälschtes Prüfbit an Position 4.
+
+[discrete]
+===== Beliebige Codewortlängen
+
+Auf die gleiche Weise lassen sich Hamming-Codes beliebiger Länge konstruieren: Nachrichtenbits in eine Spalte schreiben, ihre Positionen im Codewort in Binärdarstellung übersetzen, die Muster untereinander ergeben die Hamming-Tabelle. In jeder Zeile gibt es genau dort ein Prüfbitfeld, wo die Binärdarstellung der Bitposition eine 1 enthält. Beim [15,11]-Hamming-Code werden 4 Prüfbits erzeugt.
+
+.Abbildung 6.30: Codewortkonstruktion am Beispiel des [15,11]-Hamming-Codes
+image::L4-abb-6-30-hamming-15-11.png[width=100%]
+
+Aus der Hamming-Tabelle lässt sich die Kontrollmatrix ablesen: Für jede Prüfbitspalte eine Formel der Form (6.22)–(6.24) aufstellen, in die Form (6.19)–(6.21) zurückübersetzen und für jede enthaltene Variable eine 1, für jede nicht enthaltene eine 0 schreiben.
+
+.Abbildung 6.31: Aus der Hamming-Tabelle lässt sich mit wenig Aufwand die Kontrollmatrix für den [15,11]-Hamming-Code ableiten.
+image::L4-abb-6-31-kontrollmatrix-15-11.png[width=100%]
+
+[stem]
+++++
+H_{[15,11]} = \begin{pmatrix}
+0&0&0&0&0&0&0&1&1&1&1&1&1&1&1\\
+0&0&0&1&1&1&1&0&0&0&0&1&1&1&1\\
+0&1&1&0&0&1&1&0&0&1&1&0&0&1&1\\
+1&0&1&0&1&0&1&0&1&0&1&0&1&0&1
+\end{pmatrix}
+++++
+
+Die Spalte stem:[i] ist die Binärdarstellung von stem:[i]. Eine Generatormatrix erhält man über den Orthogonalraum: Kontrollmatrix durch Vertauschen von Spalten in systematische Form bringen, die Spalten rechts der Einheitsvektoren als Zeilenvektoren aufschreiben, rechts um die Einheitsmatrix ergänzen und die ursprüngliche Spaltenreihenfolge wiederherstellen:
+
+.Abbildung 6.32: Generatormatrix des [15,11]-Hamming-Codes
+[stem]
+++++
+G = \begin{pmatrix}
+1&1&1&0&0&0&0&0&0&0&0&0&0&0&0\\
+1&0&0&1&1&0&0&0&0&0&0&0&0&0&0\\
+0&1&0&1&0&1&0&0&0&0&0&0&0&0&0\\
+1&1&0&1&0&0&1&0&0&0&0&0&0&0&0\\
+1&0&0&0&0&0&0&1&1&0&0&0&0&0&0\\
+0&1&0&0&0&0&0&1&0&1&0&0&0&0&0\\
+1&1&0&0&0&0&0&1&0&0&1&0&0&0&0\\
+0&0&0&1&0&0&0&1&0&0&0&1&0&0&0\\
+1&0&0&1&0&0&0&1&0&0&0&0&1&0&0\\
+0&1&0&1&0&0&0&1&0&0&0&0&0&1&0\\
+1&1&0&1&0&0&0&1&0&0&0&0&0&0&1
+\end{pmatrix}
+++++
+
+Jede Zeile gehört zu einem Nachrichtenbit: eine 1 an seiner Position und Einsen an den Prüfbitpositionen 1, 2, 4, 8, die in der Binärdarstellung dieser Position vorkommen.
+
+[NOTE]
+====
+Die Generatormatrix in Abb. 6.32 (S. 376) ist fehlerhaft: Mehrere ihrer Zeilen (z. B. die erste, `001100010000000`) sind nicht orthogonal zu stem:[H_{\lbrack 15,11\rbrack}], und mit ihr ergeben sich nicht die Codewörter aus Abb. 6.30. Hier steht die aus der Kontrollmatrix abgeleitete Matrix. Sie erfüllt stem:[G \cdot H_{\lbrack 15,11\rbrack}^T = 0] und liefert für die drei Nachrichten aus Abb. 6.30 genau die dort angegebenen Codewörter. In der Errata-Liste des Autors ist der Fehler nicht aufgeführt.
+====
+
+==== 6.4.3 Zyklische Codes
+
+Die hier behandelten Codes heißen in der Literatur *CRC-Codes* (_Cyclic Redundancy Check_). Fast alle sind *zyklisch*: Jede zyklische Verschiebung eines Codeworts ist wieder ein Codewort. Die CRC-Codierung interpretiert die Symbole eines Codeworts als Koeffizienten eines Polynoms (Grundlagen in Kapitel 2).
+
+.Abbildung 6.33: Ist das Quellenalphabet stem:[\Sigma] ein endlicher Körper stem:[\mathbb{F}], so lässt sich jedes Codewort stem:[\boldsymbol{v}] der Länge stem:[n] als ein Polynom stem:[v(x) \in \mathbb{F}\lbrack x\rbrack] mit stem:[\deg v(x) < n] interpretieren. Umgekehrt entspricht jedes Polynom stem:[v(x) \in \mathbb{F}\lbrack x\rbrack] mit stem:[\deg v(x) < n] einem Codewort stem:[\boldsymbol{v}] der Länge stem:[n].
+image::L4-abb-6-33-codewort-polynom.png[width=210]
+
+Beispiele: `0000` ↦ 0, `0101` ↦ stem:[x^2 + 1], `1101` ↦ stem:[x^3 + x^2 + 1].
+
+[.definition]
+.Definition 6.8 (Generierter Code)
+====
+Es seien stem:[g(x)] ein Polynom aus der Menge stem:[\mathbb{F}\lbrack x\rbrack] und stem:[n \in \mathbb{N}^{\unicode{x2B}}]. Der von stem:[g(x)] generierte Code der Länge stem:[n] ist die Menge
+
+[stem]
+++++
+C := \{v(x) \mid \deg v(x) < n \text{ und } g(x) \text{ teilt } v(x) \text{ ohne Rest}\}
+++++
+
+stem:[g(x)] heißt das _Generatorpolynom_ von stem:[C].
+====
+
+Im Folgenden ist stem:[\mathbb{F} = \mathbb{Z}_2 = \{0,1\}].
+
+.Abbildung 6.34: Die Generatorpolynome stem:[x^3 + x^2 + 1] und stem:[x^3 + x + 1] erzeugen den zyklischen [7,4]-Hamming-Code bzw. seine gespiegelte Variante.
+image::L4-abb-6-34-generatorpolynome.png[width=560]
+
+Die Codewörter entstehen durch Multiplikation von stem:[g(x)] mit allen Polynomen vom Grad < 4; es sind die beiden zyklischen [7,4]-Hamming-Codes aus Abb. 3.30.
+
+.Abbildung 6.35: Die Generatorpolynome stem:[x^3 + 1] und stem:[x^3 + x^2 + x + 1] offenbaren, dass nicht jedes Polynom einen zyklischen Code erzeugt.
+image::L4-abb-6-35-nicht-zyklisch.png[width=560]
+
+Eigenschaften, die jeder generierte Code unabhängig vom Generatorpolynom erfüllt:
+
+* Das Nullpolynom ist ein Vielfaches jedes Generatorpolynoms (Multiplikation mit 0): stem:[00 \ldots 0] ist immer ein Codewort.
+* Das Generatorpolynom lässt sich an den Codewörtern ablesen: Codewörter als Binärzahlen interpretieren und die kleinste Zahl ungleich 0 suchen; ihre Ziffern sind die Koeffizienten von stem:[g(x)] (Abb. 6.36: aus stem:[C = \{0000, 0011, 0101, 0110, 1001, 1010, 1100, 1111\}] liest man `0011`, also stem:[g(x) = x + 1] ab).
+* Verschiebt man die Koeffizienten des Generatorpolynoms um stem:[i] Positionen nach links, ohne die Wortlänge stem:[n] zu überschreiten, erhält man wieder ein Codewort (Multiplikation von stem:[g(x)] mit stem:[x^i]).
+
+In den Codes aus Abb. 6.34 entsteht nicht nur durch Verschieben des Generatorpolynoms ein Codewort, sondern durch die Rotation irgendeines Codeworts: Die Codes sind *zyklisch*. In Abb. 6.35 ist `1110111` jeweils ein Codewort, die um eine Position nach links rotierte Folge `1101111` aber nicht.
+
+*Welche Generatorpolynome erzeugen zyklische Codes?* Das Codewort stem:[\boldsymbol{v} = v_0 v_1 v_2 \ldots v_{n-1}] (stem:[v_i \in \{0,1\}]) entspricht dem Polynom
+
+[stem]
+++++
+v(x) = v_0 x^{n-1} + v_1 x^{n-2} + \ldots + v_{n-2} x + v_{n-1}
+++++
+
+Als Codewort ist stem:[v(x)] durch stem:[g(x)] teilbar:
+
+[stem]
+++++
+v(x) = h(x) g(x) \qquad (6.25)
+++++
+
+Das um eine Stelle nach links rotierte Codewort stem:[v_1 v_2 \ldots v_{n-2} v_{n-1} v_0] heißt stem:[\boldsymbol{v} \ll 1]. Zwei Fälle:
+
+* *stem:[v_0 = 0]:* stem:[\boldsymbol{v} \ll 1 = x \cdot v(x) \overset{(6.25)}{=} x \cdot (h(x) g(x)) = (x \cdot h(x)) \cdot g(x)]. stem:[\boldsymbol{v} \ll 1] ist ohne Rest durch stem:[g(x)] teilbar und damit ein Codewort.
+* *stem:[v_0 = 1]:* stem:[\boldsymbol{v} \ll 1 = x \cdot v(x) - x^n + 1]; die Subtraktion von stem:[x^n] löscht die führende 1, die Addition von 1 fügt sie rechts wieder an. Da Addition und Subtraktion in stem:[\mathbb{Z}_2] gleich sind:
++
+[stem]
+++++
+\boldsymbol{v} \ll 1 = x \cdot v(x) + (x^n + 1) \overset{(6.25)}{=} (x \cdot h(x)) \cdot g(x) + (x^n + 1)
+++++
++
+Teilt stem:[g(x)] das Polynom stem:[x^n + 1] ohne Rest, so teilt es auch stem:[\boldsymbol{v} \ll 1], und stem:[\boldsymbol{v} \ll 1] ist ein Codewort; sonst bleibt ein Rest, und stem:[\boldsymbol{v} \ll 1] ist kein Codewort.
+
+.Abbildung 6.37: Die Rotation eines Codeworts lässt sich auf der Polynomebene durch die Anwendung einfacher algebraischer Operationen simulieren.
+image::L4-abb-6-37-rotation.png[width=210]
+
+[.definition]
+.Satz 6.5
+====
+Das Generatorpolynom stem:[g(x)] erzeugt genau dann einen zyklischen Code der Länge stem:[n], wenn es die folgende Teilbarkeitseigenschaft aufweist:
+
+[stem]
+++++
+g(x) \text{ teilt } x^n + 1 \text{ ohne Rest}
+++++
+====
+
+Stillschweigend vorausgesetzt ist, dass stem:[n] den Grad des Generatorpolynoms übersteigt; sonst erzeugt stem:[g(x)] einen Code, der nur aus dem Nullwort besteht (zyklisch, aber ohne praktische Bedeutung). Aus Satz 6.5 und der Zerlegung
+
+[stem]
+++++
+x^7 + 1 = (x + 1)(x^3 + x^2 + 1)(x^3 + x + 1) \qquad (6.26)
+++++
+
+folgt, warum die Codes in Abb. 6.34 zyklisch sind, die in Abb. 6.35 nicht. Es gibt genau drei Generatorpolynome, die einen zyklischen Code der Länge 7 erzeugen; das dritte ist stem:[x + 1], und es erzeugt den geraden Paritätscode (alle Bitsequenzen mit gerader Anzahl Einsen).
+
+.Abbildung 6.38: Das Polynom stem:[x + 1] generiert den geraden Paritätscode.
+image::L4-abb-6-38-paritaetscode-polynom.png[width=500]
+
+===== 6.4.3.1 Codierung
+
+Bisher wurde nur festgelegt, welche Symbolsequenzen Codewörter sind, nicht die Zuordnung von Nachrichten zu Codewörtern. Es sei stem:[C] der von
+
+[stem]
+++++
+g(x) = g_0 x^r + g_1 x^{r-1} + \ldots + g_{r-1} x + g_r
+++++
+
+erzeugte Code mit Codewörtern aus stem:[n] Binärziffern; stem:[r] ist der Grad des Generatorpolynoms.
+
+[discrete]
+====== Multiplikationsmethode
+
+Die Nachricht stem:[\boldsymbol{u} = u_0 u_1 u_2 \ldots u_{n-r-1}] der Länge stem:[n - r] wird als Polynom stem:[u(x)] mit stem:[\deg u(x) < n - r] aufgefasst und mit dem Generatorpolynom multipliziert:
+
+[stem]
+++++
+c : u(x) \mapsto u(x) g(x) \qquad (6.27)
+++++
+
+stem:[c] ist injektiv und damit eine Codierung (Definition 3.1): Zwei unterschiedliche Polynome werden durch Multiplikation mit demselben Polynom nicht angeglichen.
+
+.Abbildung 6.39: Um das Codewort auszurechnen, müssen wir die Nachrichtenbits lediglich als Polynom auffassen, dieses mit dem Generatorpolynom multiplizieren, und anschließend die Koeffizienten extrahieren (stem:[c : u(x) \mapsto u(x)(x^3 + x^2 + 1)]).
+[cols="1,1",options="header",width=40%]
+|===
+|stem:[\boldsymbol{u}] |stem:[c(\boldsymbol{u})]
+|`0000` |`0000000`
+|`0001` |`0001101`
+|`0010` |`0011010`
+|`0011` |`0010111`
+|`0100` |`0110100`
+|`0101` |`0111001`
+|`0110` |`0101110`
+|`0111` |`0100011`
+|`1000` |`1101000`
+|`1001` |`1100101`
+|`1010` |`1110010`
+|`1011` |`1111111`
+|`1100` |`1011100`
+|`1101` |`1010001`
+|`1110` |`1000110`
+|`1111` |`1001011`
+|===
+
+Die Codewörter stehen in derselben Reihenfolge wie in der oberen Hälfte von Abb. 6.34, weil die Nachrichten der Reihe nach genau die dort verwendeten Multiplikatorpolynome sind.
+
+Auf der Ebene der Koeffizienten wird aus der Polynommultiplikation eine Matrixmultiplikation. Die Matrix hat stem:[n - r] Zeilen und stem:[n] Spalten; man schreibt das Generatorpolynom versetzt untereinander und füllt mit Nullen auf.
+
+.Abbildung 6.40: Auf der Ebene der Koeffizienten verwandelt sich die Multiplikation mit einem Polynom stem:[g(x)] zu einer Multiplikation mit dieser Matrix.
+image::L4-abb-6-40-multiplikationsmatrix.png[width=220]
+
+Für die Beispielcodierung:
+
+[stem]
+++++
+\begin{pmatrix}
+1&1&0&1&0&0&0\\
+0&1&1&0&1&0&0\\
+0&0&1&1&0&1&0\\
+0&0&0&1&1&0&1
+\end{pmatrix} \qquad (6.28)
+++++
+
+Daraus folgt unmittelbar:
+
+[.definition]
+.Satz 6.6
+====
+Jeder von einem Generatorpolynom erzeugte Code ist linear.
+====
+
+Ist stem:[r] der Grad des Generatorpolynoms und stem:[n] die Codewortlänge, so hat der Untervektorraum die Dimension stem:[n - r]. Die Zeilen der Generatormatrix bilden eine Basis; auf der Polynomebene ist das die Menge
+
+[stem]
+++++
+\{x^{n-r-1} \cdot g(x), \ldots, x^2 \cdot g(x), x \cdot g(x), g(x)\}
+++++
+
+*Systematische Codierung.* Die Multiplikationsmethode ist nicht *systematisch*: Die Originalnachricht steht nicht eins zu eins im Codewort. Da elementare Zeilenumformungen nichts daran ändern, welche Codewörter eine Generatormatrix erzeugt, formt man so um, dass links die Einheitsmatrix entsteht. Jedes Codewort beginnt dann mit den Nachrichtenbits und endet mit den Prüfbits.
+
+[.beispiel]
+.Beispiel: Umformung in die systematische Form (Abb. 6.41)
+====
+[stem]
+++++
+\begin{pmatrix}
+1&1&0&1&0&0&0\\
+0&1&1&0&1&0&0\\
+0&0&1&1&0&1&0\\
+0&0&0&1&1&0&1
+\end{pmatrix}
+\xrightarrow[\text{auf Zeile 1 und 3}]{\text{Zeile 4}}
+\begin{pmatrix}
+1&1&0&0&1&0&1\\
+0&1&1&0&1&0&0\\
+0&0&1&0&1&1&1\\
+0&0&0&1&1&0&1
+\end{pmatrix}
+\xrightarrow[\text{auf Zeile 2}]{\text{Zeile 3}}
+\begin{pmatrix}
+1&1&0&0&1&0&1\\
+0&1&0&0&0&1&1\\
+0&0&1&0&1&1&1\\
+0&0&0&1&1&0&1
+\end{pmatrix}
+\xrightarrow[\text{auf Zeile 1}]{\text{Zeile 2}}
+\begin{pmatrix}
+1&0&0&0&1&1&0\\
+0&1&0&0&0&1&1\\
+0&0&1&0&1&1&1\\
+0&0&0&1&1&0&1
+\end{pmatrix}
+++++
+
+Das Ergebnis ist die Generatormatrix des zyklischen [7,4]-Hamming-Codes in systematischer Form (S. 197, Abb. 3.30).
+====
+
+Die Matrix lässt sich direkt erzeugen. Jede Zeile der Generatormatrix ist ein Codewort, also gilt auf der Polynomebene
+
+[stem]
+++++
+\begin{aligned}
+x^6 + x^2 + x &\equiv 0 \\
+x^5 + x + 1 &\equiv 0 \\
+x^4 + x^2 + x + 1 &\equiv 0 \\
+x^3 + x^2 + 1 &\equiv 0
+\end{aligned}
+\pmod{x^3 + x^2 + 1}
+\qquad\Longrightarrow\qquad
+\begin{aligned}
+x^6 \bmod x^3 + x^2 + 1 &= x^2 + x \\
+x^5 \bmod x^3 + x^2 + 1 &= x + 1 \\
+x^4 \bmod x^3 + x^2 + 1 &= x^2 + x + 1 \\
+x^3 \bmod x^3 + x^2 + 1 &= x^2 + 1
+\end{aligned}
+++++
+
+Die Koeffizienten rechts (`110`, `011`, `111`, `101`) sind genau die Spalten rechts der Einheitsmatrix. Allgemein: Die Polynome stem:[x^{n-1}, x^{n-2}, \ldots, x^r] durch das Generatorpolynom dividieren und die Koeffizienten der Divisionsreste rechts der Einheitsmatrix eintragen:
+
+.Abbildung 6.42: Die Koeffizientenmatrix in systematischer Form
+[stem]
+++++
+\begin{pmatrix}
+1 & 0 & \ldots & 0 & 0 & x^{n-1} \bmod g(x) \\
+0 & 1 & \ldots & 0 & 0 & x^{n-2} \bmod g(x) \\
+  &   & \ldots &   &   & \\
+0 & 0 & \ldots & 1 & 0 & x^{r+1} \bmod g(x) \\
+0 & 0 & \ldots & 0 & 1 & x^{r} \bmod g(x)
+\end{pmatrix}
+++++
+
+Für die Praxis ist diese Codierungsvorschrift nicht immer die beste: Die Matrixmultiplikation verursacht bei größeren Bitbreiten merklichen Aufwand.
+
+[discrete]
+====== Divisionsmethode
+
+Für eine systematische Codierung mit angehängten Prüfbits sind die ersten stem:[n - r] Bits des Codeworts Nachrichtenbits, die restlichen stem:[r] Bits Prüfbits. Auf der Polynomebene müssen die ersten stem:[n - r] Koeffizienten des Codewortpolynoms stem:[v(x)] mit dem Polynom stem:[x^r u(x)] übereinstimmen (stem:[u(x)] ist das Nachrichtenpolynom). Division von stem:[x^r u(x)] durch stem:[g(x)] ergibt eine Zerlegung
+
+[stem]
+++++
+x^r u(x) = h(x) g(x) + r(x) \qquad\text{also}\qquad x^r u(x) + r(x) = h(x) g(x)
+++++
+
+Die linke Seite ist durch stem:[g(x)] teilbar. Der Grad von stem:[r(x)] ist kleiner als stem:[r], die Addition von stem:[r(x)] verändert also nur die stem:[r] rechts stehenden Koeffizienten; die Koeffizienten der Nachrichtenbits bleiben unverändert. Dieses Polynom ist das gesuchte Codewort; das Verfahren heißt in der Literatur *CRC-Algorithmus*:
+
+[.algorithmus]
+.CRC-Algorithmus
+====
+Gegeben: Generatorpolynom stem:[g(x)] mit stem:[\deg g(x) = r], Nachrichtenpolynom stem:[u(x)] mit stem:[\deg u(x) < n - r] +
+Gesucht: Codewortpolynom stem:[v(x)] mit stem:[\deg v(x) < n]
+
+. Multipliziere das Nachrichtenpolynom stem:[u(x)] mit stem:[x^r].
+. Dividiere stem:[x^r u(x)] durch das Generatorpolynom stem:[g(x)].
+. Berechne die Summe aus dem Divisionsrest und stem:[x^r u(x)].
+====
+
+[.beispiel]
+.Beispiel: CRC-Codierung der Nachricht stem:[\boldsymbol{u} = 1010] mit stem:[g(x) = x^3 + x^2 + 1], stem:[n = 7] (Abb. 6.43)
+====
+* stem:[u(x) = x^3 + x], stem:[x^r u(x) = x^3 u(x) = x^6 + x^4]; auf der Koeffizientenebene `1010000`: Der erste Schritt erweitert die Nachricht um stem:[r] Nullen.
+* Division durch stem:[g(x)]:
++
+[stem]
+++++
+x^6 + x^4 = \underbrace{(x^3 + x^2 + 1)}_{g(x)}(x^3 + x^2 + 1) + \underbrace{1}_{r(x)} \qquad (6.29)
+++++
++
+Benötigt wird nur der Divisionsrest stem:[r(x)]; das Polynom stem:[h(x)] ist ohne Belang.
+* stem:[v(x) = x^3 u(x) + r(x) = x^6 + x^4 + 1], also stem:[\boldsymbol{v} = 1010001].
+====
+
+.Abbildung 6.43: Der CRC-Algorithmus mit stem:[n = 7] und dem Generatorpolynom stem:[g(x) = x^3 + x^2 + 1], angewendet auf die Nachricht 1010
+image::L4-abb-6-43-crc-beispiel.png[width=210]
+
+.Abbildung 6.44: Die Divisionsmethode führt zu einer systematischen Codierung (stem:[c : u(x) \mapsto x^3 u(x) + (x^3 u(x) \bmod g(x))] mit stem:[g(x) = x^3 + x^2 + 1]). Die letzten drei Bits sind die Prüfbits.
+[cols="1,1",options="header",width=40%]
+|===
+|stem:[\boldsymbol{u}] |stem:[c(\boldsymbol{u})]
+|`0000` |`0000000`
+|`0001` |`0001101`
+|`0010` |`0010111`
+|`0011` |`0011010`
+|`0100` |`0100011`
+|`0101` |`0101110`
+|`0110` |`0110100`
+|`0111` |`0111001`
+|`1000` |`1000110`
+|`1001` |`1001011`
+|`1010` |`1010001`
+|`1011` |`1011100`
+|`1100` |`1100101`
+|`1101` |`1101000`
+|`1110` |`1110010`
+|`1111` |`1111111`
+|===
+
+===== 6.4.3.2 Hardware-Implementierung
+
+Der erste und dritte Schritt des CRC-Algorithmus sind einfach; aufwendig ist die Polynomdivision. Sie lässt sich aber mit einer platzsparenden Hardwareschaltung realisieren.
+
+.Abbildung 6.45: Schrittweise Durchführung der Division von stem:[x^6 + x^4] durch stem:[x^3 + x^2 + 1] in stem:[\mathbb{Z}_2\lbrack x\rbrack], links in der gewöhnlichen mathematischen Darstellung und rechts in der platzsparenden Koeffizientennotation
+image::L4-abb-6-45-polynomdivision.png[width=560]
+
+Die Divisionen in beiden Spalten verlaufen exakt gleich. In der Koeffizientenschreibweise wird die Division in stem:[\mathbb{Z}_2\lbrack x\rbrack] zur Manipulation von Bitmustern: Von links beginnend wird das Bitmuster des Generatorpolynoms am Bitmuster des Nachrichtenpolynoms vorbeibewegt, und bei jeder führenden Eins wird eine Subtraktion ausgeführt. Die Subtraktion von Polynomen entspricht auf der Bitebene der XOR-Verknüpfung der Koeffizienten.
+
+.Abbildung 6.46: Allgemeines Schema eines CRC-Encoders
+image::L4-abb-6-46-crc-encoder.png[width=620]
+
+Die Schaltung besteht aus einem seriellen Schieberegister, das von rechts gespeist wird und seinen Inhalt mit jeder steigenden Taktflanke eine Position nach links schiebt. Zwischen den Speicherelementen sitzen XOR-Gatter, die über UND-Gatter mit den Koeffizientenbits stem:[g_0, \ldots, g_r] des Generatorpolynoms verbunden sind. Enthält das linke Speicherelement eine 1, wird der Registerinhalt mit dem Generatorpolynom XOR-verknüpft; enthält es eine 0, blenden die UND-Gatter die Koeffizientenbits aus, und das Register schiebt nur.
+
+Vereinfachungen (Abb. 6.47): Der Ausgang des am weitesten links stehenden XOR-Gatters geht nicht in die Berechnung ein; es kann samt UND-Gatter gestrichen werden. Ist die Schaltung für ein festes Generatorpolynom ausgelegt, entfallen alle UND-Gatter und überall dort, wo der Koeffizient 0 ist, auch das XOR-Gatter. Übrig bleiben einige Speicherelemente und wenige XOR-Gatter.
+
+.Abbildung 6.47: Bleibt das Generatorpolynom unverändert, lässt sich die Hardwareschaltung deutlich vereinfachen.
+image::L4-abb-6-47-vereinfachung.png[width=300]
+
+.Abbildung 6.48: Hardware-Implementierung der Polynomdivision mithilfe eines Schieberegisters
+image::L4-abb-6-48-schieberegister.png[width=560]
+
+Der Simulationslauf zeigt: Die Registerinhalte stimmen mit den Zwischenergebnissen der Division in Abb. 6.45 überein; am Ende steht der Divisionsrest `001` im Register.
+
+==== 6.4.4 BCH-Codes
+
+Die *Bose-Chaudhuri-Hocquenghem-Codes* (*BCH-Codes*, 1959/1960 von Alexis Hocquenghem sowie Dijen Kumar Ray-Chaudhuri und Raj Chandra Bose entdeckt) basieren auf einem Konstruktionsprinzip, das für jede frei wählbare Distanz stem:[d] einen Code stem:[C] mit stem:[\Delta C \ge d] hervorbringt.
+
+Ausgangspunkt ist der [15,11]-Hamming-Code: stem:[2^{11}] Codewörter der Länge 15 mit Mindestabstand 3 (1-fehlerkorrigierend) und der Kontrollmatrix aus 6.4.2:
+
+[stem]
+++++
+H = \begin{pmatrix}
+0&0&0&0&0&0&0&1&1&1&1&1&1&1&1\\
+0&0&0&1&1&1&1&0&0&0&0&1&1&1&1\\
+0&1&1&0&0&1&1&0&0&1&1&0&0&1&1\\
+1&0&1&0&1&0&1&0&1&0&1&0&1&0&1
+\end{pmatrix}
+\qquad \boldsymbol{v} \in C \;\Leftrightarrow\; H\boldsymbol{v}^T = \boldsymbol{0}
+++++
+
+Ziel: daraus einen 2-fehlerkorrigierenden Code gleicher Länge machen. Ohne zusätzliche Bits geht das nur, indem man die Codewörter so ausdünnt, dass die verbleibenden eine minimale Hamming-Distanz von 5 haben. Da jedes Codewort mit jeder Zeile der Kontrollmatrix das Skalarprodukt 0 hat, dünnt man aus, indem man die Kontrollmatrix um weitere Zeilen ergänzt.
+
+*Distanz und linear abhängige Spalten.* Die Codewörter stem:[\boldsymbol{v}_1 = 001100011100111] und stem:[\boldsymbol{v}_2 = 001110011000110] haben Distanz 3. Wegen der Linearität ist auch der Differenzvektor stem:[\boldsymbol{v} = \boldsymbol{v}_1 - \boldsymbol{v}_2 = 000010000100001] ein Codewort; er hat genau dort eine 1, wo sich stem:[\boldsymbol{v}_1] und stem:[\boldsymbol{v}_2] unterscheiden. Ist stem:[\boldsymbol{h}_i] die stem:[i]-te Spalte der Kontrollmatrix (stem:[0 \le i < n]), so ist stem:[H\boldsymbol{v}^T = \boldsymbol{h}_4 + \boldsymbol{h}_9 + \boldsymbol{h}_{14}]; wegen stem:[H\boldsymbol{v}^T = \boldsymbol{0}] sind stem:[\boldsymbol{h}_4, \boldsymbol{h}_9, \boldsymbol{h}_{14}] linear abhängig. Verallgemeinert:
+
+[.definition]
+.Satz 6.7
+====
+In der Kontrollmatrix eines linearen Codes stem:[C] gibt es stem:[\Delta C] linear abhängige Spalten.
+====
+
+Damit lässt sich prüfen, dass die Distanz des Hamming-Codes größer als 2 ist: Je zwei Spalten der Kontrollmatrix sind linear unabhängig.
+
+[.definition]
+.Satz 6.8
+====
+Existieren stem:[d] linear abhängige Spalten in der Kontrollmatrix eines linearen Codes stem:[C], so ist stem:[\Delta C \le d].
+====
+
+_Beweis:_ Mit den Spalten stem:[\boldsymbol{h}_0, \ldots, \boldsymbol{h}_{n-1}] lässt sich der Nullvektor als Linearkombination stem:[a_{i_1}\boldsymbol{h}_{i_1} + a_{i_2}\boldsymbol{h}_{i_2} + \ldots + a_{i_d}\boldsymbol{h}_{i_d} = \boldsymbol{0}] darstellen, wobei nicht alle stem:[a_i] gleich null sind. Die Bitsequenz stem:[\boldsymbol{v}], die genau an den Positionen mit Koeffizient 1 eine 1 hat, erfüllt stem:[H\boldsymbol{v}^T = 0] und ist ein Codewort. Ihre Entfernung zu stem:[\boldsymbol{0}] beträgt höchstens stem:[d], also ist stem:[\Delta C \le d]. ∎
+
+Für Code-Distanz 5 muss die Kontrollmatrix also so ergänzt werden, dass 4 beliebig ausgewählte Spalten stets linear unabhängig sind.
+
+===== 6.4.4.1 Vandermonde-Matrizen
+
+[.definition]
+.Definition 6.9 (Matrix vom Vandermonde-Typ)
+====
+Sind stem:[\lambda_1, \ldots, \lambda_n] Elemente eines Körpers, dann nennen wir die folgende Matrix eine Matrix vom _Vandermonde-Typ_:
+
+[stem]
+++++
+\begin{pmatrix}
+\lambda_1 & \lambda_2 & \ldots & \lambda_n \\
+\lambda_1^2 & \lambda_2^2 & \ldots & \lambda_n^2 \\
+\vdots & \vdots & \ddots & \\
+\lambda_1^n & \lambda_2^n & \ldots & \lambda_n^n
+\end{pmatrix}
+++++
+====
+
+Ihre Determinante ist
+
+[stem]
+++++
+\det M = \lambda_1 \cdot \ldots \cdot \lambda_n \cdot \prod_{1 \le i < j \le n} (\lambda_j - \lambda_i) \qquad (6.30)
+++++
+
+In der Literatur steht meist die Formel stem:[\det M = \prod_{1 \le i < j \le n} (\lambda_j - \lambda_i)] für die echte Vandermonde-Matrix mit erster Zeile stem:[1, \ldots, 1] und letzter Zeile stem:[\lambda_1^{n-1}, \ldots, \lambda_n^{n-1}]. Bei der Matrix vom Vandermonde-Typ ist die stem:[i]-te Spalte zusätzlich mit stem:[\lambda_i] multipliziert. Die folgende Eigenschaft gilt für beide Typen:
+
+[.definition]
+.Satz 6.9
+====
+Sind die Körperelemente stem:[\lambda_1, \ldots, \lambda_n] alle ungleich 0, so sind die Spalten einer Matrix vom Vandermonde-Typ genau dann linear unabhängig, wenn stem:[\lambda_1, \ldots, \lambda_n] paarweise verschieden sind.
+====
+
+*Kernidee der BCH-Codierung:* der Übergang von stem:[\mathbb{Z}_2] in den Erweiterungskörper stem:[\mathbb{F}_{2^4}] mit 16 Elementen, indem jeweils vier Bits einer Spalte der Kontrollmatrix zu einem Element aus stem:[\mathbb{F}_{2^4}] verschmolzen werden. Die Kontrollmatrix wird zu
+
+[stem]
+++++
+\begin{pmatrix} 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 \end{pmatrix}
+++++
+
+stem:[\mathbb{F}_{2^4}] wird wie in Abschnitt 2.4 mit einem irreduziblen Polynom stem:[m(x) \in \mathbb{Z}_2\lbrack x\rbrack] mit stem:[\deg m(x) = 4] mit dem Polynomring stem:[\mathbb{Z}_2\lbrack x\rbrack_{m(x)}] identifiziert, hier mit
+
+[stem]
+++++
+m(x) := x^4 + x + 1
+++++
+
+Die Körperelemente werden als natürliche Zahlen geschrieben; hinter einer Zahl stem:[\lambda] steht das Polynom, dessen Koeffizientenvektor die Binärdarstellung von stem:[\lambda] ist. Nun erweitert man die Matrix um drei Zeilen, sodass jede Spalte die Form stem:[(\lambda_i, \lambda_i^2, \lambda_i^3, \lambda_i^4)^T] hat:
+
+[stem]
+++++
+\begin{pmatrix}
+1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 \\
+1 & 4 & 5 & 3 & 2 & 7 & 6 & 12 & 13 & 8 & 9 & 15 & 14 & 11 & 10 \\
+1 & 8 & 15 & 12 & 10 & 1 & 1 & 10 & 15 & 15 & 12 & 8 & 10 & 8 & 12 \\
+1 & 3 & 2 & 5 & 4 & 6 & 7 & 15 & 14 & 12 & 13 & 10 & 11 & 9 & 8
+\end{pmatrix}
+++++
+
+Die Wahl von stem:[m(x)] bestimmt die Multiplikationstabelle von stem:[\mathbb{F}_{2^4}]; mit einem anderen irreduziblen Polynom wären die Werte andere, die Matrix aber gleich gut geeignet. Als Generatormatrix aufgefasst, bildet sie Nachrichten der Länge 4 über stem:[\mathbb{F}_{2^4}] auf Codewörter der Länge 15 ab. Vier beliebige Spalten bilden eine Matrix vom Vandermonde-Typ mit stem:[\lambda_1, \ldots, \lambda_4] ungleich 0 und paarweise verschieden; nach Satz 6.9 sind die Spalten linear unabhängig, nach Satz 6.7 ist die Code-Distanz mindestens 5.
+
+Übersetzt man die Körperelemente in ihre Binärdarstellung zurück, erhält man eine binäre Kontrollmatrix mit 16 Zeilen, die noch linear abhängige Zeilen enthält. In reduzierter Form bleiben 8 Zeilen; der Übergang in den Orthogonalraum liefert die Generatormatrix (7 Zeilen) einer ausgedünnten Variante des [15,11]-Hamming-Codes mit Mindestabstand 5, also eines 2-fehlerkorrigierenden Codes (Tabelle 6.4, 128 Codewörter).
+
+.Abbildung 6.49: Aus der Kontrollmatrix eines linearen Codes lässt sich die Generatormatrix durch den Übergang in den Orthogonalraum gewinnen. Als Ergebnis erhalten wir in diesem Beispiel einen 2-fehlerkorrigierenden Code. Die Codewörter sind eine Untermenge des [15,11]-Hamming-Codes.
+image::L4-abb-6-49-ausduennung-2fehler.png[width=100%]
+
+*3 Fehler korrigieren.* Für Mindestabstand 7 ergänzt man die Kontrollmatrix um zwei weitere Zeilen (stem:[\lambda_i^5] und stem:[\lambda_i^6]):
+
+[stem]
+++++
+\begin{pmatrix}
+1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 \\
+1 & 4 & 5 & 3 & 2 & 7 & 6 & 12 & 13 & 8 & 9 & 15 & 14 & 11 & 10 \\
+1 & 8 & 15 & 12 & 10 & 1 & 1 & 10 & 15 & 15 & 12 & 8 & 10 & 8 & 12 \\
+1 & 3 & 2 & 5 & 4 & 6 & 7 & 15 & 14 & 12 & 13 & 10 & 11 & 9 & 8 \\
+1 & 6 & 6 & 7 & 7 & 7 & 6 & 1 & 7 & 1 & 6 & 1 & 6 & 7 & 1 \\
+1 & 12 & 10 & 15 & 8 & 1 & 1 & 8 & 10 & 10 & 15 & 12 & 8 & 12 & 15
+\end{pmatrix}
+++++
+
+6 beliebige Spalten bilden eine stem:[6 \times 6]-Matrix vom Vandermonde-Typ, die Code-Distanz ist also größer als 6. Binärform, reduzierte Form (10 Zeilen) und Orthogonalraum liefern eine Generatormatrix mit 5 Zeilen: ein 3-fehlerkorrigierender Code mit 32 Codewörtern (Tabelle 6.5).
+
+.Abbildung 6.50: Erweitern wir die Kontrollmatrix um zwei weitere Zeilen, so entsteht ein 3-fehlerkorrigierender Code mit 32 Codewörtern.
+image::L4-abb-6-50-ausduennung-3fehler.png[width=100%]
+
+[NOTE]
+====
+Die Codewort-Tabellen 6.4 bis 6.7 (128 bzw. 32 Codewörter der Länge 15) sind nicht nachgebaut.
+====
+
+*Primitives Element.* Bei BCH-Codes werden die Elemente stem:[\lambda_1, \ldots, \lambda_n] nicht willkürlich aufgezählt, sondern mithilfe eines *primitiven Elements* stem:[\alpha] erzeugt: Seine Potenzen stem:[\alpha^0, \alpha^1, \alpha^2, \ldots] durchlaufen nacheinander alle von 0 verschiedenen Körperelemente. In stem:[\mathbb{F}_{2^4}] ist 2 ein primitives Element; die Potenzen stem:[2^i] für stem:[i = 14, \ldots, 0], von rechts nach links aufgeschrieben:
+
+[stem]
+++++
+\begin{pmatrix} 9 & 13 & 15 & 14 & 7 & 10 & 5 & 11 & 12 & 6 & 3 & 8 & 4 & 2 & 1 \end{pmatrix}
+++++
+
+Mit drei weiteren Zeilen (Quadrate, dritte und vierte Potenzen) entsteht
+
+[stem]
+++++
+\begin{pmatrix}
+9 & 13 & 15 & 14 & 7 & 10 & 5 & 11 & 12 & 6 & 3 & 8 & 4 & 2 & 1 \\
+13 & 14 & 10 & 11 & 6 & 8 & 2 & 9 & 15 & 7 & 5 & 12 & 3 & 4 & 1 \\
+15 & 10 & 12 & 8 & 1 & 15 & 10 & 12 & 8 & 1 & 15 & 10 & 12 & 8 & 1 \\
+14 & 11 & 8 & 9 & 7 & 12 & 4 & 13 & 10 & 6 & 2 & 15 & 5 & 3 & 1
+\end{pmatrix}
+++++
+
+Daraus ergeben sich (über die Binärdarstellung) Kontroll- und Generatormatrix des Codes stem:[\mathrm{BCH}_{\mathbb{F},2}(15,2)]:
+
+.Abbildung 6.51: Kontroll- und Generatormatrix von stem:[\mathrm{BCH}_{\mathbb{F},2}(15,2)]
+image::L4-abb-6-51-bch-15-2.png[width=100%]
+
+Die Codewörter von stem:[\mathrm{BCH}_{\mathbb{F},2}(15,2)] (Tabelle 6.6) unterscheiden sich von denen des ausgedünnten Hamming-Codes nur in der Reihenfolge der Bits innerhalb der Codewörter: Die Codes sind äquivalent. Dass der ausgedünnte Hamming-Code selbst kein BCH-Code ist, liegt nur daran, dass die Spaltenvektoren in der Kontrollmatrix speziell angeordnet sein müssen; in stem:[\mathbb{F}_{2^4}] gibt es kein primitives Element, das die Elemente in der Reihenfolge des ursprünglichen [15,11]-Hamming-Codes erzeugt. Zwei weitere Zeilen führen zu stem:[\mathrm{BCH}_{\mathbb{F},2}(15,3)] mit 32 Codewörtern (Tabelle 6.7), äquivalent zum ausgedünnten Hamming-Code aus Tabelle 6.5.
+
+.Abbildung 6.52: Kontroll- und Generatormatrix von stem:[\mathrm{BCH}_{\mathbb{F},2}(15,3)]
+image::L4-abb-6-52-bch-15-3.png[width=100%]
+
+[.definition]
+.Definition 6.10 (BCH-Code)
+====
+Es seien stem:[k] und stem:[\delta] zwei natürliche Zahlen, stem:[n = 2^k - 1], stem:[\mathbb{F}] ein endlicher Körper mit stem:[2^k] Elementen und stem:[\alpha \in \mathbb{F}] ein primitives Element. Dann ist die Binärdarstellung von
+
+[stem]
+++++
+\begin{pmatrix}
+(\alpha^{n-1}) & \ldots & (\alpha^3) & (\alpha^2) & (\alpha) & 1 \\
+(\alpha^{n-1})^2 & \ldots & (\alpha^3)^2 & (\alpha^2)^2 & (\alpha)^2 & 1 \\
+\vdots & \ddots & \vdots & \vdots & \vdots & \vdots \\
+(\alpha^{n-1})^{2\delta} & \ldots & (\alpha^3)^{2\delta} & (\alpha^2)^{2\delta} & (\alpha)^{2\delta} & 1
+\end{pmatrix}
+++++
+
+die Kontrollmatrix des Codes stem:[\mathrm{BCH}_{\mathbb{F},\alpha}(n,\delta)].
+====
+
+* Die Matrix hat stem:[2\delta] Zeilen und stem:[2^k - 1] Spalten mit Elementen aus stem:[\mathbb{F}] – so viele Spalten, wie es von 0 verschiedene Elemente in stem:[\mathbb{F}_{2^k}] gibt. Da die Elemente der ersten Zeile paarweise verschieden und ungleich 0 sein müssen, ist das die maximal mögliche Spaltenanzahl.
+* Das primitive Element stem:[\alpha] erzeugt die stem:[2^k - 1] von 0 verschiedenen Körperelemente.
+* Gehen stem:[\mathbb{F}] und stem:[\alpha] aus dem Kontext hervor, schreibt man kurz stem:[\mathrm{BCH}(n,\delta)].
+* BCH-Codes sind binäre Codes. Die Kontrollmatrix ist die Binärrepräsentation der angegebenen Matrix: Jedes Element wird spaltenweise durch seine Binärdarstellung ersetzt. Die Spaltenzahl bleibt, die Zeilenzahl vervielfacht sich um den Faktor stem:[k] (im Beispiel viermal so viele Zeilen).
+
+[discrete]
+====== BCH-Codes und Polynome
+
+Das Codewort
+
+[stem]
+++++
+\boldsymbol{v} = v_0 v_1 v_2 \ldots v_{n-1} \qquad (6.31)
+++++
+
+entspricht dem Polynom
+
+[stem]
+++++
+v(x) = v_0 x^{n-1} + v_1 x^{n-2} + \ldots + v_{n-2} x + v_{n-1} = \sum_{j=0}^{n-1} v_j x^{n-1-j}
+++++
+
+Für die Kontrollmatrix gilt
+
+[stem]
+++++
+H \cdot \boldsymbol{v}^T = \boldsymbol{0} \qquad (6.32)
+++++
+
+Beim BCH-Code ist stem:[H] binär; das Skalarprodukt von stem:[\boldsymbol{v}] mit jeder Zeile von stem:[H] ist in stem:[\mathbb{Z}_2] gleich 0. Gleichwertig lässt sich das mit der Matrix aus Definition 6.10 über dem Erweiterungskörper formulieren:
+
+[stem]
+++++
+\begin{aligned}
+v_0(\alpha^{n-1}) + \ldots + v_{n-3}(\alpha^2) + v_{n-2}(\alpha) + v_{n-1} &= 0 \\
+v_0(\alpha^{n-1})^2 + \ldots + v_{n-3}(\alpha^2)^2 + v_{n-2}(\alpha)^2 + v_{n-1} &= 0 \\
+&\;\;\vdots \\
+v_0(\alpha^{n-1})^{2\delta} + \ldots + v_{n-3}(\alpha^2)^{2\delta} + v_{n-2}(\alpha)^{2\delta} + v_{n-1} &= 0
+\end{aligned}
+++++
+
+kurz
+
+[stem]
+++++
+\sum_{j=0}^{n-1} v_j (\alpha^{n-1-j})^i = 0 \quad (1 \le i \le 2\delta) \qquad (6.33)
+++++
+
+Wegen stem:[\sum_{j} v_j (\alpha^{n-1-j})^i = \sum_{j} v_j (\alpha^i)^{n-1-j}] ist (6.33) dasselbe wie
+
+[stem]
+++++
+v(\alpha^i) = 0 \quad (1 \le i \le 2\delta)
+++++
+
+stem:[\boldsymbol{v}] ist also genau dann ein BCH-Codewort, wenn stem:[v(x)] an den Stützstellen stem:[\alpha, \alpha^2, \ldots, \alpha^{2\delta}] eine Nullstelle hat.
+
+[.definition]
+.Definition 6.11 (BCH-Code)
+====
+Es seien stem:[k] und stem:[\delta] zwei natürliche Zahlen, stem:[n = 2^k - 1], stem:[\mathbb{F}] ein endlicher Körper mit stem:[2^k] Elementen und stem:[\alpha \in \mathbb{F}] ein primitives Element. Dann ist
+
+[stem]
+++++
+\mathrm{BCH}_{\mathbb{F},\alpha}(n,\delta) := \{(v_0, \ldots, v_{n-1}) \in \mathbb{Z}_2^n \mid v(\alpha) = \ldots = v(\alpha^{2\delta}) = 0\}
+++++
+
+Hierin steht stem:[v(x)] für das Polynom stem:[v_0 x^{n-1} + \ldots + v_{n-1} \in \mathbb{F}\lbrack x\rbrack].
+====
+
+Die Codewörter sind binär (Elemente aus stem:[\mathbb{Z}_2]); das Polynom, das sie charakterisiert, ist aber ein Polynom über dem Erweiterungskörper.
+
+[discrete]
+====== Minimalpolynome
+
+Betrachtet wird stem:[x^{15} - 1] über stem:[\mathbb{F}_{2^4}]. In einem endlichen Körper stem:[\mathbb{F}] mit stem:[n] Elementen gilt (nach Fermat):
+
+[stem]
+++++
+x^{n-1} - 1 = \prod_{\substack{\alpha \in \mathbb{F} \\ \alpha \ne 0}} (x - \alpha) \qquad (6.34)
+++++
+
+Die Nullstellen von stem:[x^{n-1} - 1] sind genau die von 0 verschiedenen Körperelemente. Für stem:[\mathbb{F}_{2^4}]:
+
+[stem]
+++++
+x^{15} - 1 = (x - 1)(x - 2)(x - 3) \cdot \ldots \cdot (x - 15) \qquad (6.35)
+++++
+
+Über stem:[\mathbb{Z}_2] faktorisiert:
+
+[stem]
+++++
+x^{15} - 1 = m_1 \cdot m_2 \cdot m_3 \cdot m_4 \cdot m_5 \quad\text{mit}\quad
+\begin{aligned}
+m_1 &= (x + 1) \\
+m_2 &= (x^2 + x + 1) \\
+m_3 &= (x^4 + x^3 + x^2 + x + 1) \\
+m_4 &= (x^4 + x + 1) \\
+m_5 &= (x^4 + x^3 + 1)
+\end{aligned}
+\qquad (6.36)
+++++
+
+Jede Nullstelle von (6.35), also jedes von 0 verschiedene stem:[\alpha \in \mathbb{F}_{2^4}], ist Nullstelle von genau einem der Faktorpolynome stem:[m_1] bis stem:[m_5]; dieses Polynom ist das *Minimalpolynom* von stem:[\alpha]. Formal: das kleinstmögliche, von null verschiedene Polynom aus stem:[\mathbb{Z}_2\lbrack x\rbrack], das an der Stelle stem:[\alpha] eine Nullstelle hat.
+
+.Tabelle 6.8: Jedes von 0 verschiedene Körperelement stem:[\alpha] ist eine Nullstelle von genau einem der Polynome stem:[m_1(x)] bis stem:[m_5(x)]. Dasjenige Polynom stem:[m_i(x)] mit stem:[m_i(\alpha) = 0] ist das Minimalpolynom von stem:[\alpha].
+[cols="1,1,1,1,1,1",options="header",width=55%]
+|===
+|stem:[x] |stem:[m_1(x)] |stem:[m_2(x)] |stem:[m_3(x)] |stem:[m_4(x)] |stem:[m_5(x)]
+|1 |*0* |1 |1 |1 |1
+|2 |3 |7 |12 |*0* |10
+|3 |2 |7 |10 |*0* |12
+|4 |5 |6 |15 |*0* |8
+|5 |4 |6 |8 |*0* |15
+|6 |7 |*0* |7 |1 |6
+|7 |6 |*0* |6 |1 |7
+|8 |9 |5 |*0* |6 |4
+|9 |8 |5 |4 |6 |*0*
+|10 |11 |3 |*0* |7 |2
+|11 |10 |3 |2 |7 |*0*
+|12 |13 |2 |*0* |7 |3
+|13 |12 |2 |3 |7 |*0*
+|14 |15 |4 |5 |6 |*0*
+|15 |14 |4 |*0* |6 |5
+|===
+
+stem:[m_1] ist das Minimalpolynom von 1, stem:[m_2] von 6 und 7, stem:[m_3] von 8, 10, 12 und 15, stem:[m_4] von 2, 3, 4 und 5, stem:[m_5] von 9, 11, 13 und 14.
+
+[.definition]
+.Satz 6.10
+====
+Ist stem:[m(x) \in \mathbb{Z}_2\lbrack x\rbrack] das Minimalpolynom von stem:[\alpha \in \mathbb{F}_{2^k}] und stem:[p(x) \in \mathbb{Z}_2\lbrack x\rbrack] ein Polynom mit stem:[p(\alpha) = 0], so ist stem:[p(x)] ohne Rest durch stem:[m(x)] teilbar.
+====
+
+_Beweis:_ stem:[p(x) = q(x)m(x) + r(x)] mit stem:[\deg r(x) < \deg m(x)]. Aus stem:[p(\alpha) = 0] folgt stem:[q(\alpha)m(\alpha) + r(\alpha) = 0], wegen stem:[m(\alpha) = 0] also stem:[r(\alpha) = 0]. Da der Grad von stem:[r(x)] kleiner als der von stem:[m(x)] ist, muss stem:[r(x)] wegen der Minimalität von stem:[m(x)] das Nullpolynom sein. ∎
+
+[.beispiel]
+.Beispiel: Generatorpolynom für stem:[\mathbb{F}_{2^4}], stem:[\alpha = 2], stem:[\delta = 2]
+====
+stem:[\alpha, \ldots, \alpha^{2\delta}] sind die Elemente 2, 4, 8, 3. Ihre Minimalpolynome sind stem:[m_3] und stem:[m_4] (Tabelle 6.8). Das Produkt:
+
+[stem]
+++++
+g(x) = (x^4 + x^3 + x^2 + x + 1)(x^4 + x + 1) = x^8 + x^7 + x^6 + x^4 + 1
+++++
+
+Zwei Fälle für einen Vektor stem:[\boldsymbol{v}]:
+
+* *stem:[v(x)] ist ein Vielfaches von stem:[g(x)] mit stem:[\deg v(x) < n]:* stem:[v(x) = g(x)h(x)]. Da die Minimalpolynome von stem:[\alpha, \ldots, \alpha^{2\delta}] Faktoren von stem:[g(x)] sind, ist stem:[g(\alpha^i) = 0] und damit stem:[v(\alpha^i) = 0] für alle stem:[1 \le i \le 2\delta]: stem:[v(x)] ist die Polynomdarstellung eines Codeworts.
+* *stem:[v(x)] ist die Polynomdarstellung eines Codeworts:* Dann ist stem:[v(\alpha) = \ldots = v(\alpha^{2\delta}) = 0]. Nach Satz 6.10 ist das Minimalpolynom jedes stem:[\alpha^i] ein Teiler von stem:[v(x)]. Minimalpolynome sind irreduzibel und paarweise verschieden, also teilt auch das Produkt stem:[g(x)] das Polynom stem:[v(x)].
+====
+
+[.definition]
+.Satz 6.11
+====
+Sei stem:[g(x)] das von doppelten Faktoren bereinigte Produkt der Minimalpolynome von stem:[\alpha, \alpha^2, \ldots, \alpha^{2\delta}] und stem:[\boldsymbol{v} \in \mathbb{Z}_2^n]. Dann gilt:
+
+[stem]
+++++
+\boldsymbol{v} \in \mathrm{BCH}_{\mathbb{F},\alpha}(n,\delta) \;\Leftrightarrow\; g(x) \mid v(x)
+++++
+====
+
+stem:[g(x)] ist also das Generatorpolynom des BCH-Codes. Gegenprobe über 6.4.3: Das kleinste von 0 verschiedene Codewort in Tabelle 6.6 ist `000000111010001`, also
+
+[stem]
+++++
+g(x) = x^8 + x^7 + x^6 + x^4 + 1 \qquad (6.37)
+++++
+
+In Tabelle 6.7 ist es `000010100110111`, also
+
+[stem]
+++++
+x^{10} + x^8 + x^5 + x^4 + x^2 + x + 1 \qquad (6.38)
+++++
+
+Ohne Codetabelle: Für stem:[\delta = 3] sind stem:[\alpha, \ldots, \alpha^{2\delta}] die Elemente 2, 4, 8, 3, 6, 12. Die Minimalpolynome der zusätzlichen Elemente 6 und 12 sind stem:[m_2] und stem:[m_3], also
+
+[stem]
+++++
+g(x) = (x^2 + x + 1)(x^4 + x^3 + x^2 + x + 1)(x^4 + x + 1) = x^{10} + x^8 + x^5 + x^4 + x^2 + x + 1 \qquad (6.39)
+++++
+
+– exakt das Polynom (6.38).
+
+Wie in 6.4.3.1 lässt sich die Generatormatrix in systematischer Form direkt aus dem Generatorpolynom gewinnen: stem:[x^{n-1}, \ldots, x^r] durch stem:[g(x)] dividieren und die Reste rechts neben die Einheitsmatrix schreiben (stem:[r] = Grad des Generatorpolynoms). Für (6.37) und (6.39) ergeben sich genau die Generatormatrizen aus Abb. 6.51 und 6.52.
+
+.Abbildung 6.54: Aus dem Generatorpolynom lässt sich ohne Umwege die Generatormatrix in systematischer Form erzeugen, hier demonstriert am Beispiel von stem:[\mathrm{BCH}(15,2)].
+image::L4-abb-6-54-generatormatrix-bch-15-2.png[width=230]
+
+.Abbildung 6.55: Berechnung der Generatormatrix von stem:[\mathrm{BCH}(15,3)]
+image::L4-abb-6-55-generatormatrix-bch-15-3.png[width=230]
+
+In stem:[\mathbb{Z}_2] ist stem:[x^{15} - 1] dasselbe wie stem:[x^{15} + 1]; nach (6.36) und Satz 6.5 ist der BCH-Code daher zyklisch. Allgemein wird das Generatorpolynom aus Minimalpolynomen gebildet, und das Produkt aller Minimalpolynome ist stem:[x^n + 1]; das Generatorpolynom teilt also stets stem:[x^n + 1]:
+
+[.definition]
+.Satz 6.12
+====
+Alle BCH-Codes sind zyklisch.
+====
+
+==== 6.4.5 Reed-Solomon-Codes
+
+*Reed-Solomon-Codes* (Irving S. Reed und Gustave Solomon, „Polynomial Codes Over Certain Finite Fields“, 1960) nutzen, dass ein Polynom vom Grad stem:[k - 1] durch stem:[k] Stützstellen eindeutig bestimmt ist. Jeweils stem:[k] Nachrichtensymbole fixieren ein Polynom stem:[p(x)] mit stem:[\deg p(x) < k]. Wird es durch weitere Stützpunkte überapproximiert, kann der Empfänger es auch dann rekonstruieren, wenn einige davon verfälscht wurden oder verloren gegangen sind, und daraus die Nachricht extrahieren.
+
+Es seien stem:[\mathbb{F}] ein Körper, stem:[x_0, \ldots, x_{k-1}] und stem:[y_0, \ldots, y_{k-1}] Elemente aus stem:[\mathbb{F}] und stem:[p(x) = a_0 x^{k-1} + \ldots + a_{k-3} x^2 + a_{k-2} x + a_{k-1}]. Die Bedingungen stem:[p(x_0) = y_0, \ldots, p(x_{k-1}) = y_{k-1}] bilden das Gleichungssystem
+
+[stem]
+++++
+\begin{pmatrix}
+x_0^{k-1} & \ldots & x_0^2 & x_0 & 1 \\
+x_1^{k-1} & \ldots & x_1^2 & x_1 & 1 \\
+\vdots & \ddots & \vdots & \vdots & \\
+x_{k-1}^{k-1} & \ldots & x_{k-1}^2 & x_{k-1} & 1
+\end{pmatrix}
+\begin{pmatrix} a_0 \\ a_1 \\ \vdots \\ a_{k-1} \end{pmatrix}
+=
+\begin{pmatrix} y_0 \\ y_1 \\ \vdots \\ y_{k-1} \end{pmatrix}
+++++
+
+Links steht eine um 90° nach rechts rotierte Vandermonde-Matrix. Aus der Determinantenformel folgt: Die Zeilen sind genau dann linear unabhängig und das System eindeutig lösbar, wenn die Stützstellen paarweise verschieden sind.
+
+[.definition]
+.Satz 6.13
+====
+Es sei stem:[\mathbb{F}] ein Körper und stem:[x_0, \ldots, x_{k-1}, y_0, \ldots, y_{k-1} \in \mathbb{F}]. Sind die Stützstellen stem:[x_0, \ldots, x_{k-1}] paarweise verschieden, dann existiert ein eindeutig bestimmtes Polynom stem:[p(x) \in \mathbb{F}\lbrack x\rbrack] mit stem:[\deg p(x) < k] und
+
+[stem]
+++++
+p(x_i) = y_i \qquad (0 \le i < k)
+++++
+====
+
+.Abbildung 6.56: Polynomapproximation in stem:[\mathbb{Q}\lbrack x\rbrack]
+image::L4-abb-6-56-polynomapproximation.png[width=620]
+
+Aus zwei, drei bzw. vier Stützpunkten ergibt sich ein eindeutiges Polynom vom Grad 1 (stem:[p(x) = x + 1]), 2 (stem:[-\frac{1}{2}x^2 + \frac{3}{2}x + 1]) bzw. 3 (stem:[\frac{1}{6}x^3 - x^2 + \frac{11}{6}x + 1]).
+
+===== 6.4.5.1 Codierung
+
+[discrete]
+====== Interpolationscodierung
+
+[.beispiel]
+.Beispiel: Interpolationscodierung der Nachricht stem:[\boldsymbol{u} = (1\ 2)] in stem:[\mathbb{Q}\lbrack x\rbrack]
+====
+Gesucht ist ein Polynom vom Grad 1 mit stem:[p(0) = 1], stem:[p(1) = 2]; nach Satz 6.13 ist es eindeutig: stem:[p(x) = x + 1]. Eine weitere Stützstelle überapproximiert das Polynom; wegen stem:[p(2) = 3] wird die Nachricht auf das Codewort stem:[\boldsymbol{v} = c(\boldsymbol{u}) = (1\ 2\ 3)] abgebildet.
+
+* *Verlust eines Datenpakets:* Kennt der Empfänger zwei der drei Stützpunkte, kann er die Gerade rekonstruieren (Abb. 6.57) und das fehlende Paket an der Stützstelle auswerten.
+* *Verfälschung eines Datenpakets:* Wird statt stem:[(1\ 2\ 3)] die Folge stem:[(1\ 3\ 3)] empfangen, erkennt der Empfänger, dass die drei Punkte keine gemeinsame Gerade bilden. Es gibt aber mehrere Möglichkeiten, je zwei Punkte zu verbinden (stem:[2x + 1], stem:[x + 1], stem:[3]); er kann nicht entscheiden, welches Paket fehlerhaft ist (Abb. 6.58). Der Code ist 1-fehlererkennend, aber nicht 1-fehlerkorrigierend.
+* *Zwei Prüfwerte:* Mit der weiteren Stützstelle stem:[x = 3] wird stem:[c(\boldsymbol{u}) = (p(0)\ p(1)\ p(2)\ p(3)) = (1\ 2\ 3\ 4)]. Von den vier Möglichkeiten, die empfangenen Punkte stem:[(1\ 3\ 3\ 4)] mit einer Geraden zu verbinden, vereint genau eine drei der vier Punkte (stem:[x + 1], Abb. 6.59): Der Code ist 1-fehlerkorrigierend.
+====
+
+.Abbildung 6.57: Zwei der drei Stützpunkte reichen aus, um die Geradengleichung eindeutig zu rekonstruieren.
+image::L4-abb-6-57-verlust.png[width=560]
+
+.Abbildung 6.58: Der Empfänger kann in diesem Beispiel lediglich feststellen, dass ein Übertragungsfehler aufgetreten ist. Bestimmen kann er das defekte Datenpaket nicht.
+image::L4-abb-6-58-erkennung.png[width=560]
+
+.Abbildung 6.59: Unter den vier Möglichkeiten, die empfangenen Stützpunkte mit einer Geraden zu verbinden, gibt es genau eine, die drei Punkte auf der Geraden vereint.
+image::L4-abb-6-59-korrektur.png[width=620]
+
+[.definition]
+.Satz 6.14
+====
+Mit stem:[r] zusätzlichen Prüfwerten lassen sich
+
+* stem:[r] Übertragungsverluste kompensieren oder
+* stem:[r] Übertragungsfehler erkennen oder
+* stem:[\lfloor \frac{r}{2} \rfloor] Übertragungsfehler korrigieren.
+====
+
+In stem:[\mathbb{Q}\lbrack x\rbrack] hat die Idee einen Haken. Für die längere Nachricht
+
+[stem]
+++++
+\boldsymbol{u} = \begin{pmatrix} 4 & 2 & 10 & 0 & 4 & 3 & 7 & 9 & 12 \end{pmatrix} \qquad (6.40)
+++++
+
+ergibt die Interpolation an den Stellen 0 bis 8 ein Polynom stem:[p(x) \in \mathbb{Q}\lbrack x\rbrack] mit stem:[\deg p(x) < 9]:
+
+[stem]
+++++
+p(x) = \tfrac{43}{3360}x^8 - \tfrac{2123}{5040}x^7 + \tfrac{4109}{720}x^6 - \tfrac{7379}{180}x^5 + \tfrac{240703}{1440}x^4 - \tfrac{274991}{720}x^3 + \tfrac{139742}{315}x^2 - \tfrac{20491}{105}x + 4
+++++
+
+Um 3 Übertragungsfehler zu korrigieren, wertet man es an 6 zusätzlichen Stützstellen aus:
+
+[stem]
+++++
+c(\boldsymbol{u}) = (4\ 2\ 10\ 0\ 4\ 3\ 7\ 9\ 12\ \ 844\ 6992\ 33202\ 117108\ 340669\ 863709)
+++++
+
+Die Stützwerte werden so groß, dass die Codierung in dieser Form nicht praxistauglich ist.
+
+[discrete]
+====== Rechnen in endlichen Körpern
+
+Die Lösung: mit Polynomen aus stem:[\mathbb{F}\lbrack x\rbrack] über einem endlichen Körper stem:[\mathbb{F}] rechnen, z. B. stem:[\mathbb{F}_{2^4}]. Er umfasst alle Zahlen der Beispielnachricht und hat genug Elemente, um das Polynom an 15 Stellen auszuwerten.
+
+[.beispiel]
+.Beispiel: Codierung von (6.40) in stem:[\mathbb{F}_{2^4}]
+====
+Gesucht ist das eindeutig bestimmte stem:[p(x) \in \mathbb{F}_{2^4}\lbrack x\rbrack] mit stem:[\deg p(x) < 9] und stem:[p(0) = 4], stem:[p(1) = 2], stem:[p(2) = 10], stem:[p(3) = 0], stem:[p(4) = 4], stem:[p(5) = 3], stem:[p(6) = 7], stem:[p(7) = 9], stem:[p(8) = 12]:
+
+[stem]
+++++
+p(x) = 15x^8 + 5x^7 + 2x^6 + 3x^5 + 4x^4 + 10x^3 + 5x^2 + 6x + 4
+++++
+
+[stem]
+++++
+c(\boldsymbol{u}) = (p(0)\ \ldots\ p(8)\ \ p(9)\ \ldots\ p(14)) = (4\ 2\ 10\ 0\ 4\ 3\ 7\ 9\ 12\ \ 5\ 10\ 13\ 2\ 0\ 8) \qquad (6.41)
+++++
+====
+
+Ein Vektor stem:[(v_0 \ldots v_{14}) \in \mathbb{F}_{2^4}^{15}] ist genau dann ein Codewort, wenn ein Polynom stem:[p(x) \in \mathbb{F}_{2^4}\lbrack x\rbrack] mit Grad kleiner als 9 existiert mit stem:[p(0) = v_0, p(1) = v_1, \ldots, p(14) = v_{14}].
+
+[.definition]
+.Definition 6.12 (Reed-Solomon-Code, allgemeine Form)
+====
+Es seien stem:[\mathbb{F}] ein endlicher Körper und stem:[\alpha_0, \ldots, \alpha_{n-1}] paarweise verschiedene Elemente aus stem:[\mathbb{F}]. Wir setzen:
+
+[stem]
+++++
+\mathrm{RS}_{\mathbb{F},(\alpha_0,\ldots,\alpha_{n-1})}(n,k) := \{(p(\alpha_0)\ p(\alpha_1)\ \ldots\ p(\alpha_{n-1})) \in \mathbb{F}^n \mid p(x) \in \mathbb{F}\lbrack x\rbrack \text{ mit } \deg p(x) < k\}
+++++
+====
+
+Das Beispiel entspricht dem Code stem:[\mathrm{RS}_{\mathbb{F}_{2^4},(\alpha_0,\ldots,\alpha_{14})}(15,9)] mit den Stützstellen stem:[\alpha_0, \ldots, \alpha_{14} = 0, 1, \ldots, 14]. Welche Stützstellen in welcher Reihenfolge verwendet werden, spielt keine Rolle; sie müssen nur paarweise verschieden sein. Ebenso gut ginge
+
+[stem]
+++++
+\alpha_0, \ldots, \alpha_{14} = 9, 13, 15, 14, 7, 10, 5, 11, 12, 6, 3, 8, 4, 2, 1 \qquad (6.42)
+++++
+
+Diese Stützstellen lassen sich systematisch mit einem primitiven Element erzeugen: Mit stem:[\alpha = 2] (6.4.4) ist stem:[2^{14}, \ldots, 2^0 = 9, 13, 15, 14, 7, 10, 5, 11, 12, 6, 3, 8, 4, 2, 1]. Damit vereinfacht sich die Definition:
+
+[.definition]
+.Definition 6.13 (Reed-Solomon-Code)
+====
+Es seien stem:[\mathbb{F}] ein endlicher Körper mit mindestens stem:[n + 1] Elementen und stem:[\alpha \in \mathbb{F}] ein primitives Element. Wir setzen:
+
+[stem]
+++++
+\mathrm{RS}_{\mathbb{F},\alpha}(n,k) := \{(p(\alpha^{n-1})\ p(\alpha^{n-2})\ \ldots\ p(\alpha^0)) \in \mathbb{F}^n \mid p(x) \in \mathbb{F}\lbrack x\rbrack \text{ mit } \deg p(x) < k\}
+++++
+====
+
+[.beispiel]
+.Beispiel: Codierung von (6.40) mit stem:[\mathrm{RS}_{\mathbb{F}_{2^4},2}(15,9)]
+====
+Zu interpolieren ist ein Polynom mit stem:[p(9) = 4], stem:[p(13) = 2], stem:[p(15) = 10], stem:[p(14) = 0], stem:[p(7) = 4], stem:[p(10) = 3], stem:[p(5) = 7], stem:[p(11) = 9], stem:[p(12) = 12]:
+
+[stem]
+++++
+p(x) = 2x^8 + 13x^7 + 4x^6 + 10x^5 + 0x^4 + 8x^3 + 4x^2 + 5x + 11
+++++
+
+[stem]
+++++
+c(\boldsymbol{u}) = (p(2^{14})\ \ldots\ p(2^6)\ \ p(2^5)\ \ldots\ p(2^0)) = (4\ 2\ 10\ 0\ 4\ 3\ 7\ 9\ 12\ \ 0\ 3\ 7\ 11\ 14\ 3)
+++++
+====
+
+[discrete]
+====== Koeffizientencodierung
+
+Die Definitionen 6.12 und 6.13 legen fest, wie die Codewörter aussehen, aber nicht, auf welches Codewort eine Nachricht abgebildet wird. Statt die Nachrichtenpakete als Funktionswerte eines Polynoms zu interpretieren, kann man sie als seine Koeffizienten betrachten: Die Nachricht stem:[\boldsymbol{u} = (u_0\ \ldots\ u_{k-1})] wird als Polynom
+
+[stem]
+++++
+\boldsymbol{u}(x) = u_0 x^{k-1} + u_1 x^{k-2} + \ldots + u_{k-3} x^2 + u_{k-2} x + u_{k-1}
+++++
+
+aufgefasst und an stem:[n] paarweise verschiedenen Stützstellen stem:[\alpha_0, \ldots, \alpha_{n-1}] ausgewertet: stem:[c(\boldsymbol{u}) = (p(\alpha_0)\ p(\alpha_1)\ \ldots\ p(\alpha_{n-1}))], mit primitivem Element z. B. stem:[c(\boldsymbol{u}) = (p(\alpha^{n-1})\ p(\alpha^{n-2})\ \ldots\ p(\alpha^0))].
+
+.Abbildung 6.60: Die Interpolationscodierung und die Koeffizientencodierung im Vergleich. Die Menge der Codewörter ist in beiden Fällen gleich, lediglich die konkrete Zuordnung zwischen den Nachrichten und den Codewörtern ist eine andere.
+image::L4-abb-6-60-interpolation-koeffizienten.png[width=230]
+
+Die Beispielnachricht (6.40) entspricht dem Polynom stem:[u(x) = 4x^8 + 2x^7 + 10x^6 + 4x^4 + 3x^3 + 7x^2 + 9x + 12]; mit stem:[\alpha = 2] ist
+
+[stem]
+++++
+c(\boldsymbol{u}) = (3\ 1\ 14\ 14\ 4\ 1\ 11\ 11\ 14\ 8\ 4\ 4\ 2\ 6\ 9)
+++++
+
+Die Koeffizientencodierung ist nicht systematisch, erspart aber die zeitaufwendige Interpolation. In 6.4.5.3 zeigt sich, dass der Geschwindigkeitsvorteil nur scheinbar ist: Die Interpolationscodierung lässt sich genauso schnell ausführen.
+
+Das Eingangszitat (S. 414) zeigt, dass Reed und Solomon nach dem Verfahren der Koeffizientencodierung codierten. Ihr historischer Code ist in der Notation des Buchs stem:[\mathrm{RS}_{\mathbb{F}_{2^n},0,\alpha,\alpha^2,\ldots,\alpha_{2^n-1}}(2^n, m)] über einem Körper stem:[K] mit stem:[2^n] Elementen. Er ist mit stem:[\mathrm{RS}_{\mathbb{F},\alpha}(n,k)] aus Definition 6.13 nicht vollständig kompatibel: Die Reihenfolge der Stützstellen ist eine andere, und Reed und Solomon verwenden die Stützstelle 0, die im Buch ausgespart wird. In der Form des Buchs weisen die Reed-Solomon-Codes eine Verwandtschaft mit den BCH-Codes auf.
+
+===== 6.4.5.2 Decodierung
+
+Naheliegend: Bei 9 Datenpaketen und 6 Prüfpaketen bestimmen 9 korrekte Stützwerte das Polynom eindeutig. Der Empfänger könnte für jeweils 9 Datenpakete ein Polynom interpolieren, testen, wie viele der empfangenen Pakete Stützwerte dieses Polynoms sind, und das Polynom mit den meisten Treffern wählen (ein Maximum-Likelihood-Decoder, S. 362). Bei längeren Codewörtern ist die Anzahl der Kombinationen aber so groß, dass das Verfahren praktisch untauglich ist. Effizienter ist der 1986 zum Patent angemeldete Algorithmus von Elwyn Ralph Berlekamp und Lloyd Richard Welch.
+
+[discrete]
+====== Berlekamp-Welch-Algorithmus
+
+Der Algorithmus wird am Code stem:[\mathrm{RS}_{\mathbb{Z}_7,3}(6,2)] demonstriert: Der Körper umfasst 7 Elemente, das primitive Element ist stem:[\alpha = 3], Nachrichten der Länge 2 werden auf Codewörter der Länge 6 abgebildet.
+
+[.beispiel]
+.Beispiel: Decodierung mit dem Berlekamp-Welch-Algorithmus
+====
+*Codierung.* Die Nachricht stem:[\boldsymbol{u} = (2\ 3)] wird per Koeffizientencodierung zum Polynom stem:[p(x) = 2x + 3]:
+
+[stem]
+++++
+\boldsymbol{v} = c(\boldsymbol{u}) = (p(\alpha^5)\ p(\alpha^4)\ p(\alpha^3)\ p(\alpha^2)\ p(\alpha^1)\ p(\alpha^0)) = (p(5)\ p(4)\ p(6)\ p(2)\ p(3)\ p(1)) = (6\ 4\ 1\ 0\ 2\ 5)
+++++
+
+*Übertragung.* Das erste und das vorletzte Datenpaket werden verfälscht: stem:[\boldsymbol{w} = (5\ 4\ 1\ 0\ 1\ 5)]. Die empfangenen Werte werden mit einem Polynom stem:[r(x)] identifiziert, mit stem:[\boldsymbol{w} = (r(\alpha^5)\ \ldots\ r(\alpha^0))]; es ist stem:[p(\alpha^5) \ne r(\alpha^5)] und stem:[p(\alpha^1) \ne r(\alpha^1)], an den übrigen Stellen stimmen sie überein.
+
+*Fehlerpolynom.* Per Definition erfüllt das *Fehlerpolynom* stem:[e(x)]
+
+[stem]
+++++
+\begin{cases}
+e(\alpha^i) \ne 0 & \text{falls der Stützwert } p(\alpha^i) \text{ richtig übertragen wurde} \\
+e(\alpha^i) = 0 & \text{falls der Stützwert } p(\alpha^i) \text{ falsch übertragen wurde}
+\end{cases}
+++++
+
+Hier ist stem:[e(x) = (x - \alpha^5)(x - \alpha^1) = (x - 5)(x - 3)]. Der Empfänger kennt stem:[e(x)] nicht, aber seine Form: Unter der *2-Fehlerannahme* (höchstens 2 Pakete verfälscht) ist stem:[e(x) = (x - \alpha^i)(x - \alpha^j)], normalisiert stem:[e(x) = x^2 + e_1 x + e_0]; im Beispiel stem:[e(x) = x^2 + 6x + 1].
+
+*Gleichungen.* Das Fehlerpolynom gleicht stem:[p(x)] und stem:[r(x)] an den Fehlerstellen an:
+
+[stem]
+++++
+p(\alpha^i)e(\alpha^i) = r(\alpha^i)e(\alpha^i) \quad (i = 5, \ldots, 0) \qquad (6.43)\text{–}(6.48)
+++++
+
+(an den Fehlerstellen stem:[\alpha^5] und stem:[\alpha^1] wegen stem:[e(\alpha^i) = 0], sonst wegen stem:[p(\alpha^i) = r(\alpha^i)]). Der Grad von stem:[p(x)e(x)] ist bekannt: stem:[\deg e(x) = 2], stem:[\deg p(x) = 1], also stem:[p(x)e(x) = a_3 x^3 + a_2 x^2 + a_1 x + a_0] (im Beispiel stem:[(2x + 3)(x - 5)(x - 3) = 2x^3 + x^2 + 6x + 3]). Ausgeschrieben:
+
+[stem]
+++++
+a_3 x^3 + a_2 x^2 + a_1 x + a_0 - r(x)e_1 x - r(x)e_0 = r(x)x^2 \qquad (\text{für } x \in \{\alpha^5, \ldots, \alpha^0\})
+++++
+
+Mit stem:[\alpha = 3] und den empfangenen Werten stem:[r(5) = 5], stem:[r(4) = 4], stem:[r(6) = 1], stem:[r(2) = 0], stem:[r(3) = 1], stem:[r(1) = 5] entsteht ein lineares Gleichungssystem mit 6 Gleichungen und 6 Unbekannten (in stem:[\mathbb{Z}_7]):
+
+[stem]
+++++
+\begin{aligned}
+6a_3 + 4a_2 + 5a_1 + 1a_0 + 3e_1 + 2e_0 &= 6 \\
+1a_3 + 2a_2 + 4a_1 + 1a_0 + 5e_1 + 3e_0 &= 1 \\
+6a_3 + 1a_2 + 6a_1 + 1a_0 + 1e_1 + 6e_0 &= 1 \\
+1a_3 + 4a_2 + 2a_1 + 1a_0 + 0e_1 + 0e_0 &= 0 \\
+6a_3 + 2a_2 + 3a_1 + 1a_0 + 4e_1 + 6e_0 &= 2 \\
+1a_3 + 1a_2 + 1a_1 + 1a_0 + 2e_1 + 2e_0 &= 5
+\end{aligned}
+++++
+
+Lösung: stem:[a_3 = 2], stem:[a_2 = 1], stem:[a_1 = 6], stem:[a_0 = 3], stem:[e_1 = 6], stem:[e_0 = 1], also stem:[p(x)e(x) = 2x^3 + x^2 + 6x + 3] und stem:[e(x) = x^2 + 6x + 1].
+
+*Rekonstruktion.* stem:[p(x)e(x)] durch stem:[e(x)] dividieren: stem:[p(x) = 2x + 3]. Die Koeffizienten sind die gesendete Nachricht stem:[\boldsymbol{u} = (2\ 3)].
+====
+
+.Abbildung 6.62: Rekonstruktion der Originalnachricht mithilfe des Berlekamp-Welch-Algorithmus
+image::L4-abb-6-62-berlekamp-welch.png[width=240]
+
+===== 6.4.5.3 Reed-Solomon-Codes unter der Lupe
+
+*Linearität.* Bei der Koeffizientencodierung werden die Symbole stem:[u_0, \ldots, u_{k-1} \in \mathbb{F}] als Koeffizienten von stem:[u(x) = u_0 x^{k-1} + \ldots + u_{k-3} x^2 + u_{k-2} x + u_{k-1}] aufgefasst und an stem:[n] paarweise verschiedenen Stützstellen ausgewertet: stem:[\boldsymbol{v} = (v_0 \ldots v_{n-1}) = (p(\alpha_0)\ p(\alpha_1)\ \ldots\ p(\alpha_{n-1}))]. Das ist eine Matrixmultiplikation stem:[\boldsymbol{v} = (u_0 \ldots u_{k-1}) \cdot G] mit
+
+[stem]
+++++
+G = \begin{pmatrix}
+(\alpha_0)^{k-1} & \ldots & (\alpha_{n-3})^{k-1} & (\alpha_{n-2})^{k-1} & (\alpha_{n-1})^{k-1} \\
+\vdots & \ddots & \vdots & \vdots & \vdots \\
+(\alpha_0)^2 & \ldots & (\alpha_{n-3})^2 & (\alpha_{n-2})^2 & (\alpha_{n-1})^2 \\
+(\alpha_0) & \ldots & (\alpha_{n-3}) & (\alpha_{n-2}) & (\alpha_{n-1}) \\
+1 & \ldots & 1 & 1 & 1
+\end{pmatrix}
+++++
+
+stem:[G] ist die Generatormatrix von stem:[\mathrm{RS}(n,k)]:
+
+[.definition]
+.Satz 6.15
+====
+Reed-Solomon-Codes sind linear.
+====
+
+Mit Stützstellen aus einem primitiven Element (Definition 6.13):
+
+[stem]
+++++
+G = \begin{pmatrix}
+(\alpha^{n-1})^{k-1} & \ldots & (\alpha^2)^{k-1} & (\alpha)^{k-1} & 1 \\
+\vdots & \ddots & \vdots & \vdots & \vdots \\
+(\alpha^{n-1})^2 & \ldots & (\alpha^2)^2 & (\alpha)^2 & 1 \\
+(\alpha^{n-1}) & \ldots & (\alpha^2) & (\alpha) & 1 \\
+1 & \ldots & 1 & 1 & 1
+\end{pmatrix} \qquad (6.49)
+++++
+
+Für die Beispielcodierung (stem:[k = 9], stem:[n = 15], stem:[\alpha = 2], Stützstellen stem:[\alpha^{14}, \ldots, \alpha^0]) lässt sich die Generatormatrix durch elementare Zeilenumformungen in systematische Form bringen. Damit erzeugt man das Codewort der Interpolationscodierung durch eine einfache Matrixmultiplikation und spart die Polynominterpolation.
+
+.Abbildung 6.63: Generatormatrix von RS(15,9), links in der Gestalt von (6.49) und rechts in systematischer Form
+image::L4-abb-6-63-generatormatrix-rs.png[width=100%]
+
+*Kontrollmatrix.* Ab hier ist stem:[\mathbb{F}] ein Körper mit genau stem:[n + 1] Elementen. Für stem:[\mathrm{RS}_{\mathbb{F},\alpha}(n,k)] sei
+
+[stem]
+++++
+H = \begin{pmatrix}
+(\alpha^{n-1})^{n-k} & \ldots & (\alpha^2)^{n-k} & (\alpha)^{n-k} & 1 \\
+\vdots & \ddots & \vdots & \vdots & \vdots \\
+(\alpha^{n-1})^2 & \ldots & (\alpha^2)^2 & (\alpha)^2 & 1 \\
+(\alpha^{n-1}) & \ldots & (\alpha^2) & (\alpha) & 1
+\end{pmatrix}
+++++
+
+Das Produkt einer Zeile aus stem:[G] mit einer Zeile aus stem:[H] ist
+
+[stem]
+++++
+\sum_{i=0}^{n-1} (\alpha^i)^p (\alpha^i)^q \quad (6.50) \qquad = \qquad \sum_{i=0}^{n-1} (\alpha^i)^{p+q} \quad (6.51)
+++++
+
+mit stem:[0 \le p \le k - 1] und stem:[1 \le q \le n - k]. Da stem:[\mathbb{F}] genau stem:[n + 1] Elemente hat, durchläuft stem:[\alpha^i] alle von 0 verschiedenen Elemente; (6.51) ist also
+
+[stem]
+++++
+\sum_{\substack{\alpha \in \mathbb{F} \\ \alpha \ne 0}} \alpha^{p+q} \qquad (6.52)
+++++
+
+Wegen stem:[1 \le p + q \le n - 1] ist diese Summe nach Satz 2.9 (S. 122) gleich 0. Die Zeilen von stem:[G] und stem:[H] stehen also orthogonal aufeinander; da sie linear unabhängig sind, spannen sie Räume der Dimension stem:[k] bzw. stem:[n - k] auf. stem:[H] ist die Generatormatrix des Orthogonalraums und damit die Kontrollmatrix von stem:[\mathrm{RS}(n,k)].
+
+Aus stem:[H\boldsymbol{v}^T = \boldsymbol{0}] folgt ausgeschrieben und umgeformt mit stem:[v(x) = v_0 x^{n-1} + \ldots + v_{n-3} x^2 + v_{n-2} x + v_{n-1}]:
+
+[stem]
+++++
+v(\alpha^i) = 0 \qquad (1 \le i \le n - k)
+++++
+
+[.definition]
+.Definition 6.14 (Reed-Solomon-Code)
+====
+Es seien stem:[\mathbb{F}] ein endlicher Körper mit stem:[n + 1] Elementen und stem:[\alpha \in \mathbb{F}] ein primitives Element. Wir setzen:
+
+[stem]
+++++
+\mathrm{RS}_{\mathbb{F},\alpha}(n,k) := \{(v_0, \ldots, v_{n-1}) \in \mathbb{F}^n \mid v(\alpha) = \ldots = v(\alpha^{n-k}) = 0\}
+++++
+
+Hierin steht stem:[v(x)] für das Polynom stem:[v_0 x^{n-1} + \ldots + v_{n-1} \in \mathbb{F}\lbrack x\rbrack].
+====
+
+*Verwandtschaft mit BCH-Codes.* Die Definition ähnelt der Definition 6.11 der BCH-Codes. RS(15,9) und BCH(15,3) haben beide die Codewortlänge 15 und erfüllen
+
+[stem]
+++++
+\begin{aligned}
+\mathrm{RS}(15,9)&: \quad v(\alpha) = \ldots = v(\alpha^{n-k}) = 0 \text{ mit } n = 15 \text{ und } k = 9 && (6.53)\\
+\mathrm{BCH}(15,3)&: \quad v(\alpha) = \ldots = v(\alpha^{2\delta}) = 0 \text{ mit } \delta = 3 && (6.54)
+\end{aligned}
+++++
+
+Wegen stem:[2\delta = 6] und stem:[n - k = 6] sind beide äquivalent zu stem:[v(\alpha) = \ldots = v(\alpha^6) = 0]. Sie unterscheiden sich nur in den Symbolen: BCH-Codewörter enthalten nur 0 und 1, Reed-Solomon-Codewörter beliebige Körperelemente. BCH(15,3) enthält genau die Reed-Solomon-Codewörter aus RS(15,9), in denen nur die Symbole 0 und 1 vorkommen.
+
+[.definition]
+.Satz 6.16
+====
+Es seien stem:[k] eine natürliche Zahl, stem:[n = 2^k - 1], stem:[\mathbb{F}] ein endlicher Körper mit stem:[2^k] Elementen und stem:[\alpha \in \mathbb{F}] ein primitives Element. Dann ist
+
+[stem]
+++++
+\mathrm{BCH}_{\mathbb{F},\alpha}(n,\delta) = \mathrm{RS}_{\mathbb{F},\alpha}(n, n - 2\delta) \cap \mathbb{Z}_2^n
+++++
+====
+
+.Abbildung 6.64: Listen wir genau diejenigen Codewörter von RS(15,9) auf, die einem Binärvektor entsprechen, so erhalten wir den Code BCH(15,3).
+image::L4-abb-6-64-rs-bch.png[width=100%]
+
+Ein Programm, das aus den Codewörtern von RS(15,9) alle mit einem Symbol aus stem:[\mathbb{F} \setminus \{0,1\}] ausfiltert, liefert genau die Codewörter aus Tabelle 6.7.
+
+*Zyklizität.* Für stem:[\mathrm{RS}_{\mathbb{F},\alpha}(n,k)] über einem Körper mit genau stem:[n + 1] Elementen gilt: Ist stem:[\boldsymbol{v} = v_0 v_1 v_2 \ldots v_{n-1}] ein Codewort, existiert ein Polynom stem:[p(x) = p_{n-1} x^{n-1} + \ldots + p_1 x + p_0] mit stem:[p(\alpha^{n-1}) = v_0], stem:[p(\alpha^{n-2}) = v_1], …, stem:[p(\alpha^0) = v_{n-1}]. Man setzt
+
+[stem]
+++++
+q(x) := (p_{n-1}\alpha^{n-1})x^{n-1} + \ldots + (p_1\alpha)x + p_0
+++++
+
+Für stem:[i > 0] ist
+
+[stem]
+++++
+\begin{aligned}
+p(\alpha^i) &= p_{n-1}(\alpha^i)^{n-1} + \ldots + p_1(\alpha^i) + p_0 \\
+&= p_{n-1}(\alpha^{i-1})^{n-1}\alpha^{n-1} + \ldots + p_1(\alpha^{i-1})\alpha + p_0 \\
+&= (p_{n-1}\alpha^{n-1})(\alpha^{i-1})^{n-1} + \ldots + (p_1\alpha)(\alpha^{i-1}) + p_0 \\
+&= q(\alpha^{i-1})
+\end{aligned}
+++++
+
+Also ist stem:[q(\alpha^{n-2}) = v_0], stem:[q(\alpha^{n-3}) = v_1], …, stem:[q(\alpha^0) = v_{n-2}]. Da stem:[\mathbb{F}] genau stem:[n + 1] Elemente hat, gilt stem:[\alpha^n = 1], also stem:[q(\alpha^{n-1}) = p(\alpha^n) = p(1) = p(\alpha^0) = v_{n-1}]. stem:[q(x)] beschreibt die rotierte Symbolfolge stem:[\boldsymbol{v} \gg 1 = v_{n-1} v_0 \ldots v_{n-3} v_{n-2}], die damit ebenfalls ein Codewort ist.
+
+[.definition]
+.Satz 6.17
+====
+Ist stem:[\mathbb{F}] ein Körper mit stem:[n + 1] Elementen, dann ist stem:[\mathrm{RS}_{\mathbb{F},\alpha}(n,k)] zyklisch.
+====
+
+===== 6.4.5.4 Cross-interleaved Reed-Solomon Code
+
+Reed-Solomon-Codes werden in nahezu allen optischen Datenspeichern eingesetzt: *Compact Disc* (CD), *Digital Versatile Disc* (DVD), *Blu-ray Disc* (BD). Sie sorgen dafür, dass die Daten auch bei Staub oder Kratzern korrekt eingelesen werden. Bei der Audio-CD (CD-DA) arbeiten mehrere Codierungen zusammen, in deren Mitte zwei Reed-Solomon-Encoder stehen: der *Cross-interleaved Reed-Solomon Code* (CIRC).
+
+Ausgangspunkt sind die Rohdaten eines *Analog-Digital-Wandlers*. Die CD-DA speichert ausschließlich Stereo, also zwei Audioströme. Jeweils 12 Audiosamples (6 linker, 6 rechter Kanal) bilden einen Block:
+
+[stem]
+++++
+L_0, R_0, L_1, R_1, L_2, R_2, L_3, R_3, L_4, R_4, L_5, R_5 \qquad (6.55)
+++++
+
+Jedes Sample hat 16 Bit, also 2 Byte: stem:[L_i.\mathrm{A}] ist das *High Byte*, stem:[L_i.\mathrm{B}] das *Low Byte* (analog für stem:[R_i]). Die 24 Byte eines Blocks bilden einen *F1-Frame*, die Eingabe des CIRC-Encoders.
+
+.Abbildung 6.66: Die verschiedenen Encoder-Stufen der Audio-CD
+image::L4-abb-6-66-cd-encoder.png[width=220]
+
+.Abbildung 6.67: Schematischer Aufbau eines CIRC-Encoders
+image::L4-abb-6-67-circ-encoder.png[width=100%]
+
+Stufen des CIRC-Encoders:
+
+. *Scrambler:* räumliche Spreizung durch Umverdrahtung, zeitliche Spreizung durch Verzögerungsglieder; die Samples stem:[(L_0,R_0)], stem:[(L_2,R_2)] und stem:[(L_4,R_4)] werden um zwei Zeiteinheiten verzögert. Zusammengehörende Samples liegen so auf der CD möglichst weit voneinander entfernt. Das macht die Codierung robuster gegen *Burstfehler* (lange Ketten physikalisch nebeneinanderliegender beschädigter Bits, z. B. durch Kratzer), die bei optischen Speichermedien allgegenwärtig sind.
+. *stem:[C_2]-Encoder:* ein stem:[\mathrm{RS}_{\mathbb{F}_{2^8}}(28,24)]-Code (Körper mit 256 Elementen, Codewortlänge 28). Er bildet Blöcke von 24 Byte auf 28 Byte ab; mit 4 zusätzlichen Byte ist er 2-fehlerkorrigierend. Beide Reed-Solomon-Encoder fügen nur 4 Prüfbytes hinzu und lassen den Rest unverändert, sind also *systematisch*. Jede eingezeichnete Leitung transportiert ein Element aus stem:[\mathbb{F}_{2^8}], steht also für 8 Leitungen.
+. *Interleaver:* sorgt für die eigentliche zeitliche Spreizung. Die Verzögerungen sind Vielfache von stem:[D]; bei der Audio-CD ist stem:[D = 4]. Byte 1 von Block stem:[t] wird Byte 1 von Block stem:[t] zugeordnet, Byte 2 von Block stem:[t] Byte 2 von Block stem:[t + 4], …, Byte 28 von Block stem:[t] Byte 28 von Block stem:[t + 108]. Gleichzeitig produzierte Ausgabewerte des stem:[C_2]-Encoders liegen so jeweils vier Blöcke auseinander.
+. *stem:[C_1]-Encoder:* ein stem:[\mathrm{RS}_{\mathbb{F}_{2^8}}(32,28)]-Code, bildet die 28 Byte des Interleavers auf 32 Byte ab; ebenfalls 2-fehlerkorrigierend. Nachgeschaltet sind ein zweiter Interleaver, der alle High Bytes um eine Zeiteinheit verzögert, und Inverter für alle Prüfbytes, damit kein gültiges Codewort entsteht, wenn alle Signalleitungen 0 sind.
+
+.Abbildung 6.68: Der Interleaver sorgt dafür, dass die Daten eines Blocks auf verschiedene Blöcke verteilt werden und damit auf der CD nicht physikalisch nebeneinander stehen.
+image::L4-abb-6-68-interleaver.png[width=620]
+
+Die Decodierung erfolgt mit einer ganz ähnlich aufgebauten Schaltung (C1-Decoder, Deinterleaver, C2-Decoder, Descrambler).
+
+.Abbildung 6.69: Schematischer Aufbau eines CIRC-Decoders
+image::L4-abb-6-69-circ-decoder.png[width=100%]
+
+In Kombination mit dem Interleaver ordnen die beiden Reed-Solomon-Encoder die Datenbytes zweidimensional an: Horizontal sichert der stem:[C_1]-Code, zusätzlich sichert der stem:[C_2]-Code die von links oben nach rechts unten verlaufenden Diagonalen. Ein vereinzelter Lesefehler wird meist direkt vom stem:[C_1]-Decoder entfernt. Bei einem Burstfehler kann der stem:[C_1]-Decoder nichts mehr ausrichten; die defekten Bits gehören wegen des Interleavers aber nicht zu den gleichen logischen Blöcken und erreichen den stem:[C_2]-Decoder zeitversetzt, der sie nacheinander einzeln korrigiert.
+
+.Abbildung 6.70: Das geschickte Zusammenspiel zwischen den beiden Reed-Solomon-Codes und dem Interleaver ist der Grund, dass CDs auch bei tieferen Kratzern lesbar bleiben. Durch den Interleaver werden die konsekutiv beschädigten Datenpakete auf verschiedene Blöcke verteilt und lassen sich dort separat korrigieren.
+image::L4-abb-6-70-zusammenspiel.png[width=620]
+
+.Abbildung 6.71: Durch die zweidimensionale Absicherung der Datenpakete lassen sich auch Burstfehler korrigieren. In diesem Beispiel enthalten die stem:[C_2]-Codewörter immer noch genug Information, um eine fehlerfreie Rekonstruktion zu erreichen.
+image::L4-abb-6-71-burstfehler.png[width=620]
+
+[discrete]
+====== Logischer Aufbau einer CD
+
+Den 32 Bytes des CIRC-Encoders (*F2-Frame*) wird ein *Subcodebyte* vorangestellt; das Ergebnis ist ein 33 Byte langer *F3-Frame*. Jedes Subcodebit gehört zu einem von 8 *Subchannels* (P bis W), die Metainformation codieren, z. B. markiert der P-Channel den Anfang eines Tracks, der Q-Channel codiert das Inhaltsverzeichnis.
+
+.Abbildung 6.72: Frame-Struktur einer Audio-CD
+image::L4-abb-6-72-frame-struktur.png[width=380]
+
+.Abbildung 6.73: Jedes Subcodebyte enthält 8 Bits, die verschiedenen Subchannels zugeordnet sind.
+image::L4-abb-6-73-subcode.png[width=200]
+
+Ein Audio-Frame besteht aus 588 Bits: 24 Bit Synchronisationssequenz plus 3 Koppelbits, dann 561 Bits mit 33 Bytes im EFM-Format (Subcodebyte, 12 Audio-Samples zu je 2 Byte und 8 Reed-Solomon-Prüfbytes; 4 davon vom stem:[C_1]-, 4 vom stem:[C_2]-Encoder). 98 Frames bilden einen logischen *Sektor*, die kleinste Adressierungseinheit; ein Wiedergabegerät spielt 75 Sektoren pro Sekunde ab.
+
+[discrete]
+====== EFM-Codierung
+
+Der *EFM-Codierer* (_Eight-to-Fourteen-Modulation_) bildet 8 Datenbits auf Codewörter der Länge 14 ab. Die Codewörter bestehen hauptsächlich aus Nullen und erfüllen:
+
+* (EFM1) Zwischen zwei Einsen liegen mindestens zwei Nullen.
+* (EFM2) Spätestens nach zehn Nullen folgt eine Eins.
+
+.Tabelle 6.9: Ausschnitt aus der 256 Einträge umfassenden EFM-Tabelle (Einträge 0–23 und 231–255)
+[cols="1,2,1,2",options="header",width=75%]
+|===
+|stem:[\boldsymbol{u}] |stem:[c(\boldsymbol{u})] |stem:[\boldsymbol{u}] |stem:[c(\boldsymbol{u})]
+|`00000000` |`01001000100000` |`11100111` |`00100100010010`
+|`00000001` |`10000100000000` |`11101000` |`10000100000010`
+|`00000010` |`10010000100000` |`11101001` |`10000100000100`
+|`00000011` |`10001000100000` |`11101010` |`00001001001001`
+|`00000100` |`01000100000000` |`11101011` |`00001001000010`
+|`00000101` |`00000100010000` |`11101100` |`01000100000100`
+|`00000110` |`00010000100000` |`11101101` |`00000100000100`
+|`00000111` |`00100100000000` |`11101110` |`00010000100010`
+|`00001000` |`01001001000000` |`11101111` |`00100100000100`
+|`00001001` |`10000001000000` |`11110000` |`00000100100010`
+|`00001010` |`10010001000000` |`11110001` |`10000010010010`
+|`00001011` |`10001001000000` |`11110010` |`10010010010010`
+|`00001100` |`01000001000000` |`11110011` |`00001000100010`
+|`00001101` |`00000001000000` |`11110100` |`01000010010010`
+|`00001110` |`00010001000000` |`11110101` |`00000010010010`
+|`00001111` |`00100001000000` |`11110110` |`00010010010010`
+|`00010000` |`10000000100000` |`11110111` |`00100010010010`
+|`00010001` |`10000010000000` |`11111000` |`01001000010010`
+|`00010010` |`10010010000000` |`11111001` |`10000000010010`
+|`00010011` |`00100000100000` |`11111010` |`10010000010010`
+|`00010100` |`01000010000000` |`11111011` |`10001000010010`
+|`00010101` |`00000010000000` |`11111100` |`01000000010010`
+|`00010110` |`00010010000000` |`11111101` |`00001000010010`
+|`00010111` |`00100010000000` |`11111110` |`00010000010010`
+|… |… |`11111111` |`00100000010010`
+|===
+
+[NOTE]
+====
+In Tabelle 6.9 (S. 442) haben die Nachrichten der Zeilen 10 bis 23 nur 7 Bit (z. B. `0001010` statt `00001010`). Hier sind sie auf 8 Bit ergänzt. Die Errata-Liste nennt für die 1. Auflage (S. 439) überzählige führende Nullen in dieser Tabelle; die Korrektur ist in der 2. Auflage offenbar über das Ziel hinausgegangen.
+====
+
+Zwei EFM-Codewörter werden nie direkt hintereinander gespeichert, sondern durch 3 *Koppelbits* getrennt. Damit (EFM1) und (EFM2) auch codewortübergreifend gelten, kommen nur die Sequenzen `000`, `001`, `010`, `100` in Frage.
+
+.Abbildung 6.74: Bei der EFM-Codierung werden 8 Bits auf 14 Bits erweitert und durch 3 zusätzliche Koppelbits getrennt.
+image::L4-abb-6-74-efm.png[width=220]
+
+Für die Datenpakete 252 und 249 (`11111100` ↦ `01000000010010`, `11111001` ↦ `10000000010010`) ist `000` die einzig mögliche Koppelbitsequenz; alle anderen würden zwei Einsen zu nahe zusammenbringen.
+
+Durch die EFM-Codierung wachsen die 264 Bits eines F3-Frames auf 561 Bits. Die vorangestellte Synchronisationssequenz lautet
+
+[stem]
+++++
+100000000001000000000010 \qquad (6.56)
+++++
+
+Sie markiert den Anfang eines Frames und wird von der Steuerung des Servomotors ausgewertet, damit die CD mit der korrekten Geschwindigkeit rotiert. In jedem Sektor sind stem:[98 \times 6 = 588] Stereo-Audio-Samples gespeichert; in einer Sekunde werden stem:[75 \times 588 = 44100] Samples abgespielt, was die bekannte Abtastrate von 44,1 kHz ergibt.
+
+[NOTE]
+====
+Im Buch (S. 444) steht als Abtastrate „1,44 kHz“. Aus 44 100 Samples pro Sekunde ergibt sich 44,1 kHz, die bekannte Abtastrate der Audio-CD.
+====
+
+*Pits und Lands.* Physikalisch sind die Daten als mikroskopisch kleine Vertiefungen im Trägermaterial gespeichert, den *Pits* (P); die Zwischenräume heißen *Lands* (L). Pits streuen den Laserstrahl, Lands reflektieren ihn. Jeder Übergang von P nach L oder von L nach P entspricht einer Eins, sonst wird eine Null codiert. Die Synchronisationssequenz (6.56) wird durch zwei gleich lange Folgen von Pits und Lands codiert und erzeugt beim Abtasten ein gleichförmiges Rechtecksignal.
+
+.Abbildung 6.75: Pit-Land-Codierung des EFM-codierten Datenstroms
+image::L4-abb-6-75-pit-land.png[width=380]
+
+.Abbildung 6.76: Jeder Audio-Frame beginnt mit einer 24 Bit langen Synchronisationssequenz, die bei der Abtastung ein Rechtecksignal erzeugt.
+image::L4-abb-6-76-synchronisation.png[width=210]
