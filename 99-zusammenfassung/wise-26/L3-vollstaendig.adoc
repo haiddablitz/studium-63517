@@ -314,6 +314,30 @@ image::L3-abb-4-14-shannon.png[width=560]
 
 Häufige Symbole erhalten kürzere Codewörter, seltene längere: Wird stem:[p_i] größer, sinkt stem:[\log_2 \frac{1}{p_i}]. Der Code aus Beispiel 2 ist genau stem:[c_1] aus Abb. 4.12.
 
+[NOTE]
+.Nachkommabits einer kumulierten Summe berechnen (eigene Ergänzung, nicht im Buch)
+====
+Für eine Zahl stem:[0 \le x < 1] erhält man die Nachkommabits durch wiederholtes Verdoppeln:
+
+. stem:[x] mit 2 multiplizieren.
+. Ist das Ergebnis stem:[\ge 1], ist das nächste Bit `1`, und 1 wird abgezogen; sonst ist das Bit `0`.
+. Mit dem Rest weiterrechnen, bis stem:[m_i] Bits vorliegen. Die Bits werden abgeschnitten, nicht gerundet. Wird der Rest 0, sind alle weiteren Bits `0`; tritt ein Rest erneut auf, ist die Binärdarstellung periodisch.
+
+Beispiel stem:[x = 0{,}3 = \frac{3}{10}]:
+
+[%autowidth,cols="4*^",options="header"]
+|===
+|Rest |stem:[\cdot\, 2] |Bit |neuer Rest
+|stem:[0{,}3] |stem:[0{,}6] |`0` |stem:[0{,}6]
+|stem:[0{,}6] |stem:[1{,}2] |`1` |stem:[0{,}2]
+|stem:[0{,}2] |stem:[0{,}4] |`0` |stem:[0{,}4]
+|stem:[0{,}4] |stem:[0{,}8] |`0` |stem:[0{,}8]
+|stem:[0{,}8] |stem:[1{,}6] |`1` |stem:[0{,}6] (kam schon vor)
+|===
+
+Von oben nach unten gelesen: stem:[0{,}3 = 0{,}0\overline{1001}_2 = 0{,}0100110011\ldots_2]. Mit stem:[m_i = 4] wäre das Codewort `0100`. Probe: stem:[0{,}0100_2 = \frac{1}{4} = 0{,}25 \le 0{,}3 < 0{,}25 + 2^{-4}].
+====
+
 [discrete]
 ===== Das Verfahren erzeugt immer einen präfixfreien Code
 
